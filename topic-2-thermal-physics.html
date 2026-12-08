@@ -1543,6 +1543,7 @@ var DEFS = grad("aSky", [[0, "#8fcbff"], [1, "#eaf7ff"]]) + grad("aGrass", [[0, 
   grad("aWater", [[0, "#bfe3fb", 0.9], [1, "#5fa8de", 0.92]]) + grad("aRed", [[0, "#ff5a4d"], [0.55, "#e02a20"], [1, "#a81710"]]) + grad("aBlue", [[0, "#5b8def"], [1, "#2146a8"]]) + grad("aDark", [[0, "#4b5563"], [1, "#1f2937"]]) +
   grad("aSpace", [[0, "#0b1026"], [1, "#2a3050"]]) + grad("aSand", [[0, "#f2dfb5"], [1, "#d9bd84"]]) + grad("aFoam", [[0, "#f7e3a6"], [1, "#e3bf63"]]) +
   rad("aBall", [[0, "#dfe5ee"], [1, "#4b5563"]], [0.35, 0.3]) + rad("aHub", [[0, "#f4f6f9"], [1, "#9aa3b1"]]) + rad("aYellow", [[0, "#fff2a8"], [1, "#e2b100"]]) + rad("aSun", [[0, "#fffbe0"], [1, "#ffe27a"]]) +
+  grad("aBody", [[0, "#fdfdfe"], [1, "#cdd3dc"]]) + grad("aLcd", [[0, "#a9dd7c"], [1, "#cdf2a6"]]) + grad("aPan", [[0, "#7d8794"], [0.3, "#f4f6f9"], [0.62, "#b9c1cc"], [1, "#6f7986"]], H) +
   '<filter id="aShadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".22"/></filter>';
 function defs(svg, extra) { var d = S("defs", {}, svg); d.innerHTML = DEFS + (extra || ""); return d; }
 function ease(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
@@ -1620,7 +1621,91 @@ function thermo(parent, x, y, h, min, max) {
   var g = S("g", {}, parent); S("rect", { x: x - 5, y: y, width: 10, height: h, rx: 5, fill: "#fff", stroke: "#98a2b3" }, g); var col = S("rect", { x: x - 2.5, width: 5, fill: "#d5261c" }, g); S("circle", { cx: x, cy: y + h + 5, r: 9, fill: "#d5261c", stroke: "#98a2b3" }, g);
   return { g: g, set: function (T) { var hh = (h - 6) * clamp((T - min) / (max - min), 0, 1); set(col, { y: y + h - hh, height: hh + 4 }); } };
 }
-return { defs: defs, grad: grad, rad: rad, ease: ease, lab: lab, outdoor: outdoor, cloud: cloud, trolley: trolley, masses: masses, beaker: beaker, stopwatch: stopwatch, person: person, dial: dial, flame: flame, bunsen: bunsen, tripod: tripod, thermo: thermo };
+/* ---------- real-looking wet lab kit: glass vessels, living water, a top-pan balance ---------- */
+function curve(p) { var d = "M" + p[0][0].toFixed(1) + "," + p[0][1].toFixed(2), i; for (i = 1; i < p.length - 1; i++) d += "Q" + p[i][0].toFixed(1) + "," + p[i][1].toFixed(2) + " " + ((p[i][0] + p[i + 1][0]) / 2).toFixed(1) + "," + ((p[i][1] + p[i + 1][1]) / 2).toFixed(2); return d + "L" + p[p.length - 1][0].toFixed(1) + "," + p[p.length - 1][1].toFixed(2); }
+/* A clear round vessel seen from the side, with a little perspective at the rim and the base.
+   glass(parent, { x, y, w, h, ry }) draws the back of it; .front(parent) draws the shine and the rim over whatever is inside. */
+function glass(parent, o) {
+  var x = o.x, y = o.y, w = o.w, h = o.h, ry = o.ry == null ? clamp(w * 0.05, 3, 9) : o.ry, cx = x + w / 2, st = o.stroke || "#6f9ab3";
+  var body = "M" + x + "," + y + "V" + (y + h) + "A" + w / 2 + "," + ry + " 0 0 0 " + (x + w) + "," + (y + h) + "V" + y + "A" + w / 2 + "," + ry + " 0 0 0 " + x + "," + y + "Z";
+  if (o.shadow !== false) S("ellipse", { cx: cx + 4, cy: y + h + ry * 0.4, rx: w / 2 + 9, ry: ry + 4, fill: "#000", opacity: 0.14 }, parent);
+  S("path", { d: body, fill: "#eef6fb", opacity: 0.4 }, parent);
+  S("path", { d: "M" + x + "," + y + "A" + w / 2 + "," + ry + " 0 0 1 " + (x + w) + "," + y, fill: "none", stroke: st, "stroke-width": 1.2, opacity: 0.7 }, parent);
+  return { ry: ry, front: function (p) {
+    S("path", { d: body, fill: "url(#aGlass)", opacity: 0.42, stroke: st, "stroke-width": 1.7, "stroke-linejoin": "round" }, p);
+    S("path", { d: "M" + x + "," + (y + h - 5) + "V" + (y + h) + "A" + w / 2 + "," + ry + " 0 0 0 " + (x + w) + "," + (y + h) + "v-5A" + w / 2 + "," + ry + " 0 0 1 " + x + "," + (y + h - 5) + "Z", fill: "#cfe6f5", opacity: 0.55 }, p);
+    S("rect", { x: x + w * 0.09, y: y + 12, width: Math.max(2.5, w * 0.055), height: Math.max(4, h - 30), rx: 3, fill: "#fff", opacity: 0.55 }, p);
+    S("rect", { x: x + w * 0.2, y: y + 18, width: Math.max(1.2, w * 0.02), height: Math.max(4, h * 0.45), rx: 1, fill: "#fff", opacity: 0.35 }, p);
+    S("rect", { x: x + w * 0.86, y: y + 14, width: Math.max(2, w * 0.035), height: Math.max(4, h - 40), rx: 2, fill: "#fff", opacity: 0.22 }, p);
+    S("path", { d: "M" + x + "," + y + "A" + w / 2 + "," + ry + " 0 0 0 " + (x + w) + "," + y, fill: "none", stroke: st, "stroke-width": 2 }, p);
+    S("path", { d: "M" + (x + w * 0.12) + "," + (y + ry * 0.72) + "A" + w / 2 + "," + ry + " 0 0 0 " + (x + w * 0.5) + "," + (y + ry), fill: "none", stroke: "#fff", "stroke-width": 1.2, opacity: 0.8 }, p);
+  } };
+}
+/* Living water: its surface ripples, it splashes, drips and bubbles.
+   water(parent, { x, w, top, bottom, ry, fill, veil, veilOp, drop, rim, floor }) draws the back of the liquid.
+   Put the object next, then call .over(parent) for the front of the liquid (the object is seen through it). Call .step(dt) every frame.
+   rim: drops below this height stay between the walls. floor: where stray drops stop. */
+function water(parent, o) {
+  var n = Math.max(8, Math.round(o.w / 5)), dx = o.w / n, h = [], v = [], i, top = o.top, ry = o.ry == null ? clamp(o.w * 0.05, 3, 9) : o.ry, live = true, shown = true;
+  for (i = 0; i <= n; i++) { h.push(0); v.push(0); }
+  var drops = [], bubs = [], col = o.drop || "#8cc4ee", C = 1300, K = 34, D = 2.1;
+  var g0 = S("g", {}, parent), back = S("path", { fill: o.fill || "url(#aWater)" }, g0), band = S("path", { fill: "#fff", opacity: 0.38 }, g0), g1 = null, veil = null, line = null, bubG = null, dropG = null, dEl = [], bEl = [];
+  function e(i) { var u = 2 * i / n - 1; return ry * Math.sqrt(Math.max(0, 1 - u * u)); }
+  function row(sgn) { var p = [], i; for (i = 0; i <= n; i++) p.push([o.x + i * dx, top + sgn * e(i) + h[i] * (sgn > 0 ? 1 : 0.6)]); return p; }
+  function pool(g, arr, k, tag, at) { while (arr.length < k) arr.push(S(tag, at, g)); for (var j = 0; j < arr.length; j++) arr[j].setAttribute("display", j < k ? "" : "none"); }
+  function render() {
+    var f = row(1), b = row(-1), close = "L" + (o.x + o.w) + "," + o.bottom + "A" + o.w / 2 + "," + ry + " 0 0 1 " + o.x + "," + o.bottom + "Z", j;
+    back.setAttribute("d", curve(b) + close); band.setAttribute("d", curve(b) + f.slice().reverse().map(function (q) { return "L" + q[0].toFixed(1) + "," + q[1].toFixed(2); }).join("") + "Z");
+    if (veil) { veil.setAttribute("d", curve(f) + close); line.setAttribute("d", curve(f)); }
+    if (dropG) { pool(dropG, dEl, drops.length, "ellipse", { fill: col, stroke: "#fff", "stroke-width": 0.5, "stroke-opacity": 0.7 }); for (j = 0; j < drops.length; j++) set(dEl[j], { cx: drops[j].x.toFixed(1), cy: drops[j].y.toFixed(1), rx: (drops[j].r * 0.85).toFixed(2), ry: (drops[j].r * (1 + Math.min(0.9, Math.abs(drops[j].vy) / 500))).toFixed(2), fill: col }); }
+    if (bubG) { pool(bubG, bEl, bubs.length, "circle", { fill: "#fff", "fill-opacity": 0.35, stroke: "#fff", "stroke-width": 0.8, "stroke-opacity": 0.85 }); for (j = 0; j < bubs.length; j++) set(bEl[j], { cx: bubs[j].x.toFixed(1), cy: bubs[j].y.toFixed(1), r: bubs[j].r.toFixed(2) }); }
+  }
+  function surf(x) { var f = clamp((x - o.x) / dx, 0, n), a = Math.floor(f), b = Math.min(n, a + 1); return top + h[a] + (h[b] - h[a]) * (f - a); }
+  function disturb(x, vel, wd) { wd = wd || 14; for (var i = 0; i <= n; i++) { var d = Math.abs(o.x + i * dx - x); if (d < wd) v[i] += vel * (Math.cos(Math.PI * d / wd) + 1) / 2; } live = true; }
+  function drip(x, y, vx, vy, r) { if (drops.length < 70) drops.push({ x: x, y: y, vx: vx, vy: vy, r: r || 2, out: x < o.x || x > o.x + o.w }); live = true; }
+  function splash(x, pw, wd, k) { disturb(x, 260 * pw, Math.max(10, wd * 0.6)); k = k == null ? Math.round(10 * pw) : k;
+    for (var j = 0; j < k; j++) { var sd = j % 2 ? 1 : -1; drip(clamp(x + sd * wd / 2 * (0.5 + Math.random() * 0.6), o.x + 2, o.x + o.w - 2), top - 1, sd * (18 + Math.random() * 85) * pw, -(150 + Math.random() * 260) * Math.sqrt(pw), 1.3 + Math.random() * 2.1); } }
+  function bubble(x, y, r) { if (bubs.length < 40 && y > top + 4) bubs.push({ x: clamp(x, o.x + 3, o.x + o.w - 3), y: y, r: r || 1.6, vy: 50 + Math.random() * 50, ph: Math.random() * 6 }); live = true; }
+  function step(dt) {
+    if (!live) return false;
+    var sub = Math.max(1, Math.ceil(dt / 0.008)), d = dt / sub, s, i, mean, mx = 0, q;
+    for (s = 0; s < sub; s++) {
+      for (i = 0; i <= n; i++) v[i] += ((h[i ? i - 1 : 0] + h[i < n ? i + 1 : n] - 2 * h[i]) * C - K * h[i] - D * v[i]) * d;
+      mean = 0; for (i = 0; i <= n; i++) { h[i] = clamp(h[i] + v[i] * d, -26, 26); mean += h[i]; } mean /= n + 1; for (i = 0; i <= n; i++) h[i] -= mean;
+    }
+    for (i = 0; i <= n; i++) mx = Math.max(mx, Math.abs(h[i]), Math.abs(v[i]) / 40);
+    for (i = drops.length - 1; i >= 0; i--) { q = drops[i]; q.vy += 1100 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+      var ins = q.x > o.x && q.x < o.x + o.w; if (!ins && (o.rim == null || q.y <= o.rim)) q.out = true;
+      if (o.rim != null && !q.out && q.y > o.rim) { if (q.x < o.x + 2) { q.x = o.x + 2; q.vx = Math.abs(q.vx) * 0.3; } if (q.x > o.x + o.w - 2) { q.x = o.x + o.w - 2; q.vx = -Math.abs(q.vx) * 0.3; } ins = true; }
+      if (ins && !q.out && q.vy > 0 && q.y >= surf(q.x)) { if (shown) disturb(q.x, 16 * q.r, 9); drops.splice(i, 1); }
+      else if (q.y > (o.floor == null ? o.bottom + 30 : o.floor)) drops.splice(i, 1); }
+    for (i = bubs.length - 1; i >= 0; i--) { q = bubs[i]; q.ph += dt * 9; q.y -= q.vy * dt; q.x = clamp(q.x + Math.sin(q.ph) * 12 * dt, o.x + 3, o.x + o.w - 3); if (q.y <= surf(q.x) + 2) { disturb(q.x, -10 * q.r, 7); bubs.splice(i, 1); } }
+    if (mx < 0.03 && !drops.length && !bubs.length) { for (i = 0; i <= n; i++) h[i] = v[i] = 0; live = false; }
+    render(); return live;
+  }
+  var api = { g: g0, step: step, surf: surf, disturb: disturb, splash: splash, drip: drip, bubble: bubble, busy: function () { return live; },
+    level: function (y) { if (y !== top) { top = y; live = true; } }, top: function () { return top; },
+    show: function (on) { on = !!on; if (on !== shown) { shown = on; g0.setAttribute("display", on ? "" : "none"); if (g1) g1.setAttribute("display", on ? "" : "none"); live = true; } },
+    paint: function (fill, vc, vo, dc) { back.setAttribute("fill", fill); col = dc || col; if (veil) set(veil, { fill: vc, opacity: vo }); live = true; },
+    calm: function () { for (var i = 0; i <= n; i++) h[i] = v[i] = 0; drops.length = bubs.length = 0; live = true; },
+    /* front of the liquid; drops go into `topParent` if given, so that they fly in front of the glass */
+    over: function (p, topParent) { g1 = S("g", {}, p); veil = S("path", { fill: o.veil || "#6fb1e4", opacity: o.veilOp == null ? 0.3 : o.veilOp }, g1); bubG = S("g", {}, g1); line = S("path", { fill: "none", stroke: "#fff", "stroke-width": 1.5, opacity: 0.8, "stroke-linecap": "round" }, g1); dropG = S("g", {}, topParent || p); render(); return api; } };
+  render(); return api;
+}
+/* A white top-pan electronic balance standing on the bench (y = by), centred on x. show(text) writes on its display; panY is the top of the pan. */
+function balance(parent, x, by, w) {
+  w = w || 170; var g = S("g", {}, parent), bh = 42, pr = w * 0.43, py = by - bh - 9;
+  S("ellipse", { cx: x + 4, cy: by + 2, rx: w / 2 + 10, ry: 7, fill: "#000", opacity: 0.16 }, g);
+  [-1, 1].forEach(function (k) { S("rect", { x: x + k * (w / 2 - 22) - 9, y: by - 5, width: 18, height: 6, rx: 2, fill: "#1f2937" }, g); });
+  S("path", { d: "M" + (x - w / 2 + 12) + "," + (by - bh) + "H" + (x + w / 2 - 12) + "q9,0 11,9l5,24q1,6 -6,6H" + (x - w / 2 + 2) + "q-7,0 -6,-6l5,-24q2,-9 11,-9Z", fill: "url(#aBody)", stroke: "#98a2b3", "stroke-width": 1.2 }, g);
+  S("rect", { x: x - w * 0.3 - 4, y: by - bh + 9, width: w * 0.6 + 8, height: 25, rx: 5, fill: "#e4e8ee", stroke: "#b6bec9", "stroke-width": 0.8 }, g);
+  S("rect", { x: x - w * 0.3, y: by - bh + 12, width: w * 0.6, height: 19, rx: 3, fill: "url(#aLcd)", stroke: "#6f9a52", "stroke-width": 0.8 }, g);
+  var t = S("text", { x: x + w * 0.3 - 7, y: by - bh + 27, "text-anchor": "end", fill: "#13310a", style: "font:700 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.5px" }, g);
+  S("rect", { x: x - 7, y: py + 4, width: 14, height: 8, fill: "#9aa3b1" }, g);
+  S("ellipse", { cx: x, cy: py + 5, rx: pr, ry: 8.5, fill: "#6f7986" }, g); S("ellipse", { cx: x, cy: py + 1.5, rx: pr, ry: 8.5, fill: "url(#aPan)", stroke: "#667085", "stroke-width": 0.8 }, g); S("ellipse", { cx: x, cy: py + 1.2, rx: pr - 7, ry: 5.6, fill: "none", stroke: "#fff", "stroke-width": 0.8, opacity: 0.6 }, g);
+  return { g: g, panY: py, show: function (s) { t.textContent = s; } };
+}
+return { glass: glass, water: water, balance: balance, curve: curve, defs: defs, grad: grad, rad: rad, ease: ease, lab: lab, outdoor: outdoor, cloud: cloud, trolley: trolley, masses: masses, beaker: beaker, stopwatch: stopwatch, person: person, dial: dial, flame: flame, bunsen: bunsen, tripod: tripod, thermo: thermo };
 })();
 
 </script>
