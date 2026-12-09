@@ -1586,19 +1586,28 @@ function topic(T) {
   }
   /* a picture card; a card with `fill` asks for a number under its caption, and the picture shows the answer once it is right */
   function figure(cd, g, fl) {
-    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.steps) cd.base(sv); else cd.draw(sv, was);
+    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.base) cd.base(sv); else cd.draw(sv, was);
     var fc = H("figcaption", null, "<b>" + (cd.s ? '<span class="S">S</span>' : "") + cd.h + "</b><span>" + cd.t + "</span>", f);
     if (cd.steps) picSteps(cd, sv, fc);
+    if (cd.anim) picAnim(cd, sv);
     if (ask) typeIn(H("div", "pic-fill" + (was ? " ok" : ""), null, fc), cd.fill, was, function () { [].slice.call(art.querySelectorAll(".pic-tex")).forEach(function (e) { e.remove(); }); sv.innerHTML = ""; cd.draw(sv, true); fl.win(cd); });
   }
   /* a picture card told one step at a time: cd.base draws the picture once, cd.over(g, q, k) draws the arrows for step k from the numbers in q,
      which slide smoothly from the last step's numbers (cd.state[k], cd.from before step 1); cd.steps = the caption for each step */
+  /* a picture that keeps moving while it is on screen: cd.anim(g, seconds, step) redraws one layer every frame; a new step starts it again */
+  function picAnim(cd, sv) {
+    var g = S("g", { class: "pic-anim" }, sv), t0 = performance.now(), seen = false;
+    sv.__go = function () { t0 = performance.now(); };
+    (function fr(t) { if (sv.isConnected) seen = true; else if (seen || t - t0 > 8000) return;
+      if (seen && !document.hidden && sv.getBoundingClientRect().width) { g.innerHTML = ""; cd.anim(g, (t - t0) / 1000, sv.__k || 0); sv.appendChild(g); }
+      requestAnimationFrame(fr); })(t0);
+  }
   function picSteps(cd, sv, fc) {
     var n = cd.steps.length, k = -1, g = S("g", {}, sv), raf = 0, now = cd.from, txt = fc.querySelector(":scope > span"), nav = H("div", "pic-steps", null, fc);
     var back = H("button", "ps-b", "◀ Back", nav), lab = H("span", "ps-n", "", nav), next = H("button", "ps-b ps-go", "Next ▶", nav); back.type = next.type = "button";
     function mix(a, b, e) { var q = {}; for (var x in b) q[x] = typeof b[x] === "number" && typeof a[x] === "number" ? a[x] + (b[x] - a[x]) * e : b[x]; return q; }
     function show(j) {
-      var a = now, b = cd.state[j], t0 = performance.now(); k = j; cancelAnimationFrame(raf);
+      var a = now, b = cd.state[j], t0 = performance.now(); k = j; sv.__k = j; if (sv.__go) sv.__go(); cancelAnimationFrame(raf);
       txt.innerHTML = '<b class="ps-k">Step ' + (k + 1) + ".</b> " + cd.steps[k]; lab.textContent = (k + 1) + " / " + n;
       back.disabled = k === 0; next.innerHTML = k === n - 1 ? "Start again ↺" : "Next ▶";
       (function fr(t) { var e = Math.min(1, (t - t0) / 800), q = mix(a, b, 1 - Math.pow(1 - e, 3)); now = q; g.innerHTML = ""; cd.over(g, q, k); if (e < 1) raf = requestAnimationFrame(fr); })(t0);
@@ -8593,6 +8602,19 @@ function curve(f, x0, x1, n) { var a = []; for (var i = 0; i <= (n || 30); i++) 
 /* a small person for the slope pictures, like the figures on the sheet: x, y = feet, k = lean (-1 back .. 1 forward) */
 function walker(s, x, y, c, k, sc) { sc = sc || 1; var g = S("g", { transform: "translate(" + x + "," + y + ") scale(" + sc + ")" }, s), L = k || 0;
   S("circle", { cx: 2 + L * 4, cy: -23, r: 3.4, fill: c }, g); S("path", { d: "M" + (1 + L * 3) + ",-19L0,-9M0,-9L-4,0M0,-9L5,-1M" + (1 + L * 3) + ",-17L" + (6 + L * 2) + ",-12M" + (1 + L * 3) + ",-17L-4,-13", stroke: c, "stroke-width": 2.4, "stroke-linecap": "round", fill: "none" }, g); return g; }
+/* the same person walking: ph = the stride (legs and arms swing), k = lean as above */
+function walk(s, x, y, c, k, sc, ph) { var g = S("g", { transform: "translate(" + x.toFixed(2) + "," + y.toFixed(2) + ") scale(" + (sc || 1) + ")" }, s), L = k || 0, a = Math.sin(ph || 0) * 5, b = Math.abs(Math.cos(ph || 0)) * 1.2, sx = 1 + L * 3;
+  S("circle", { cx: 2 + L * 4, cy: -23 - b, r: 3.4, fill: c }, g);
+  S("path", { d: "M" + sx + "," + (-19 - b) + "L0," + (-9 - b) + "M0," + (-9 - b) + "L" + a + ",0M0," + (-9 - b) + "L" + (-a) + ",0M" + sx + "," + (-17 - b) + "L" + (sx + 1 + a * 0.8 + L * 2) + "," + (-11 - b) + "M" + sx + "," + (-17 - b) + "L" + (sx - 1 - a * 0.8) + "," + (-11 - b), stroke: c, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" }, g); return g; }
+/* the five slope panels: where the line is at u (0 to 1 along it), and how steep it is there (dy/dx on screen) */
+var KP = [[8, 8, "positive"], [86, 8, "negative"], [164, 8, "zero"], [30, 80, "increasing"], [130, 80, "decreasing"]];
+function kpt(i, u) { var x = KP[i][0], y = KP[i][1], w = i < 3 ? 66 : 80, h = 50;
+  if (i === 0) return [x + 10 + (w - 16) * u, y + h - 4 - (h - 12) * u, -(h - 12) / (w - 16)];
+  if (i === 1) return [x + 10 + (w - 16) * u, y + 8 + (h - 12) * u, (h - 12) / (w - 16)];
+  if (i === 2) return [x + 6 + (w - 12) * u, y + 22, 0];
+  var X = x + 6 + (w - 12) * u, d = (h - 12) / (w - 12);
+  return i === 3 ? [X, y + h - 4 - (h - 12) * u * u, -2 * u * d] : [X, y + h - 4 - (h - 12) * (1 - (1 - u) * (1 - u)), -2 * (1 - u) * d]; }
+var KU = [[0.08, 0.66], [0.3, 0.92], [0.08, 0.92], [0.05, 0.82], [0.04, 0.95]];
 PICS["1.2s"] = { title: "Motion", img: "l12", goal: "Describe how things move: how far, which way, how fast and how quickly the speed changes. Then read all of it from a graph: the slope and the area under the line.",
   steps: ["Distance and displacement", "Speed and velocity", "Acceleration", "Slope and area", "Motion graphs", "Falling"], cards: [
   /* 0 to 2: distance and displacement */
@@ -8650,7 +8672,20 @@ PICS["1.2s"] = { title: "Motion", img: "l12", goal: "Describe how things move: h
       S("path", { d: "M30,122 " + curve(f, 30, 214).map(function (p) { return "L" + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + " L214,122Z", fill: "#f39a8b", opacity: 0.35 }, s);
       pl(s, curve(f, 30, 214), "#1b2333", 1.8, "3 2"); var x = 112, y = f(x), m = (f(x + 0.5) - f(x - 0.5)); pl(s, [[x - 40, y - 40 * m], [x + 40, y + 40 * m]], PINK, 2);
       pl(s, [[x - 20, y - 20 * m], [x + 20, y - 20 * m], [x + 20, y + 20 * m]], PINK, 1.6); txt(s, x, y - 20 * m + 12, "run", "middle", 9, "#1b2333", 800); txt(s, x + 24, y + 2, "rise", "start", 9, "#1b2333", 800);
-      txt(s, 236, 20, "y ÷ x", "end", 13, PINK, 800); txt(s, 236, 34, "slope", "end", 9, "#5b6472", 700); } },
+      txt(s, 236, 20, "y ÷ x", "end", 13, PINK, 800); txt(s, 236, 34, "slope", "end", 9, "#5b6472", 700); },
+    /* on the lesson page a person walks along the curve, and the slope line and its rise and run go with them */
+    base: function (s) { bg(s, "#fffdf6"); gax(s, 30, 122, 190, 104, "x", "y"); var f = function (x) { return 98 - 22 * Math.sin((x - 30) / 34) - (x - 30) * 0.12; };
+      S("path", { d: "M30,122 " + curve(f, 30, 214).map(function (p) { return "L" + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + " L214,122Z", fill: "#f39a8b", opacity: 0.35 }, s);
+      pl(s, curve(f, 30, 214), "#1b2333", 1.8, "3 2"); txt(s, 236, 20, "y ÷ x", "end", 13, PINK, 800); txt(s, 236, 34, "slope", "end", 9, "#5b6472", 700); },
+    anim: function (s, t) { var f = function (x) { return 98 - 22 * Math.sin((x - 30) / 34) - (x - 30) * 0.12; }, d = function (x) { return (f(x + 0.4) - f(x - 0.4)) / 0.8; },
+      T = 10, x = 38 + 168 * Math.min(1, (t % T) / 8.6), y = f(x), m = d(x), up = -m, st = Math.abs(d(x + 2)) - Math.abs(m);
+      var l0 = Math.max(30, x - 30), l1 = Math.min(214, x + 30); pl(s, [[l0, y + (l0 - x) * m], [l1, y + (l1 - x) * m]], PINK, 2);
+      if (Math.abs(m) > 0.06) { var ah = x < 150, a = ah ? x + 6 : x - 30, b = ah ? x + 30 : x - 6, ya = y + (a - x) * m, yb = y + (b - x) * m; if (ah) { pl(s, [[a, ya], [b, ya], [b, yb]], PINK, 1.4); txt(s, (a + b) / 2, m < 0 ? ya + 9 : ya - 3.5, "run", "middle", 7.5, "#1b2333", 800); txt(s, b + 3, (ya + yb) / 2 + 3, "rise", "start", 7.5, "#1b2333", 800); }
+        else { pl(s, [[b, yb], [a, yb], [a, ya]], PINK, 1.4); txt(s, (a + b) / 2, m < 0 ? yb - 3.5 : yb + 9, "run", "middle", 7.5, "#1b2333", 800); txt(s, a - 3, (ya + yb) / 2 + 3, "rise", "end", 7.5, "#1b2333", 800); } }
+      walk(s, x, y, "#3b4250", Math.max(-0.7, Math.min(1, up * 1.8)), 0.9, x * 0.3);
+      var word = up > 0.08 ? "uphill: positive slope" : up < -0.08 ? "downhill: negative slope" : "flat: zero slope";
+      tg(s, 118, 20, word, "middle", { size: 8.5, fill: up > 0.08 ? "#1d6b45" : up < -0.08 ? "#9c2a1f" : "#1e231d" });
+      if (Math.abs(up) > 0.08) txt(s, 118, 37, st > 0.004 ? "getting steeper" : st < -0.004 ? "getting less steep" : "steepest here", "middle", 8, "#5b6472", 800); } },
   { h: "Area: multiply the units", t: "The area under a graph is <b>height × base</b> = Δ<i>y</i> × Δ<i>x</i>. To find what the area means, multiply the unit of the y-axis by the unit of the x-axis. On a speed–time graph: m/s × s = m, a distance.",
     draw: function (s) { bg(s, "#fffdf6"); gax(s, 30, 122, 190, 104, "time / s", "speed / m/s"); S("rect", { x: 30, y: 62, width: 140, height: 60, fill: "#f39a8b", opacity: 0.45 }, s); pl(s, [[30, 62], [200, 62]], PINK, 2.2);
       txt(s, 100, 98, "area", "middle", 11, "#8f2414", 800); txt(s, 100, 140, "base: 10 s", "middle", 8.5, "#1b2333", 700); txt(s, 176, 92, "height: 6 m/s", "start", 8.5, "#1b2333", 700);
@@ -8663,7 +8698,23 @@ PICS["1.2s"] = { title: "Motion", img: "l12", goal: "Describe how things move: h
         if (i === 0) walker(s, x + 36, y + 28, "#4b5563", 0.8, 0.8); if (i === 1) walker(s, x + 34, y + 30, "#4b5563", -0.6, 0.8); if (i === 2) walker(s, x + 34, y + 21, "#4b5563", 0, 0.8);
         if (i === 3) { walker(s, x + 26, y + 46, "#4b5563", 0.3, 0.55); walker(s, x + 50, y + 34, "#4b5563", 0.7, 0.6); walker(s, x + 66, y + 18, "#4b5563", 1, 0.65); }
         if (i === 4) { walker(s, x + 20, y + 30, "#4b5563", 1, 0.65); walker(s, x + 42, y + 15, "#4b5563", 0.6, 0.6); walker(s, x + 66, y + 9, "#4b5563", 0.1, 0.55); }
-        txt(s, x + w / 2, y + h + 13, q[2], "middle", 9, i === 2 ? "#1b2333" : PINK, 800); }); } },
+        txt(s, x + w / 2, y + h + 13, q[2], "middle", 9, i === 2 ? "#1b2333" : PINK, 800); }); },
+    /* on the lesson page: one kind at a time (tap a panel to jump to it) and a person walks along that line */
+    base: function (s) { bg(s, "#fffdf6"); },
+    steps: ["<b>Positive slope.</b> The line goes uphill: as x gets bigger, y gets bigger. The steepness stays the same all the way.",
+      "<b>Negative slope.</b> The line goes downhill: as x gets bigger, y gets smaller.",
+      "<b>Zero slope.</b> The line is flat: y does not change, however far you walk.",
+      "<b>Increasing slope.</b> The line gets steeper and steeper, so the walker has to lean further and further forward.",
+      "<b>Decreasing slope.</b> The line levels off: still uphill, but less and less steep, until it is almost flat."],
+    from: {}, state: [{}, {}, {}, {}, {}],
+    over: function (s, q, k) { KP.forEach(function (p, i) { var x = p[0], y = p[1], w = i < 3 ? 66 : 80, h = 50, on = i === k, g = S("g", { "data-step": i, role: "button", "aria-label": p[2] + " slope", opacity: on ? 1 : 0.38 }, s);
+      S("rect", { x: x - 2, y: y - 4, width: w + 4, height: h + 22, rx: 7, fill: on ? "#fff3bf" : "#fffdf6", stroke: on ? "#f0c419" : "none", "stroke-width": 1.2 }, g);
+      gax(g, x + 4, y + h, w - 8, h - 6, "", "", "#5b6472"); var pts = []; for (var j = 0; j <= 24; j++) { var pt = kpt(i, j / 24); pts.push([pt[0], pt[1]]); } pl(g, pts, PINK, on ? 2.6 : 2);
+      txt(g, x + w / 2, y + h + 13, p[2], "middle", 9, i === 2 ? "#1b2333" : PINK, 800);
+      if (!on) { var u = (KU[i][0] + KU[i][1]) / 2, a = kpt(i, u); walker(g, a[0], a[1], "#4b5563", Math.max(-0.7, Math.min(1, -a[2] * 0.9)), 0.7); } }); },
+    anim: function (s, t, k) { var T = 4.6, e = Math.min(1, (t % T) / 3.8), u = KU[k][0] + (KU[k][1] - KU[k][0]) * e, a = kpt(k, u), m = a[2];
+      if (k > 2) pl(s, [[a[0] - 12, a[1] - 12 * m], [a[0] + 12, a[1] + 12 * m]], "#1b2333", 1.1, "2 1.5");
+      walk(s, a[0], a[1], "#3b4250", Math.max(-0.7, Math.min(1, -m * 0.9)), k > 2 ? 0.66 : 0.8, u * 26); } },
   /* 12 to 15: motion graphs */
   { h: "Distance–time graphs", t: "On a distance–time graph the slope is the speed (m ÷ s). A straight sloping line: a steady speed. Steeper: faster. A flat line: at rest. A curve getting steeper: speeding up. Read the slope of this car's straight line.",
     fill: { label: "Speed of the car =", num: 6, unit: "m/s", why: "Slope = rise ÷ run = 120 m ÷ 20 s = 6 m/s.", hint: "Rise ÷ run: how many metres does it go up, and in how many seconds?", bad: [[2400, "Divide the rise by the run, do not multiply."], [0.17, "Rise on top: 120 ÷ 20."], [120, "120 m is the rise. Divide it by the run, 20 s."]] },

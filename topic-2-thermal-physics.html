@@ -1586,19 +1586,28 @@ function topic(T) {
   }
   /* a picture card; a card with `fill` asks for a number under its caption, and the picture shows the answer once it is right */
   function figure(cd, g, fl) {
-    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.steps) cd.base(sv); else cd.draw(sv, was);
+    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.base) cd.base(sv); else cd.draw(sv, was);
     var fc = H("figcaption", null, "<b>" + (cd.s ? '<span class="S">S</span>' : "") + cd.h + "</b><span>" + cd.t + "</span>", f);
     if (cd.steps) picSteps(cd, sv, fc);
+    if (cd.anim) picAnim(cd, sv);
     if (ask) typeIn(H("div", "pic-fill" + (was ? " ok" : ""), null, fc), cd.fill, was, function () { [].slice.call(art.querySelectorAll(".pic-tex")).forEach(function (e) { e.remove(); }); sv.innerHTML = ""; cd.draw(sv, true); fl.win(cd); });
   }
   /* a picture card told one step at a time: cd.base draws the picture once, cd.over(g, q, k) draws the arrows for step k from the numbers in q,
      which slide smoothly from the last step's numbers (cd.state[k], cd.from before step 1); cd.steps = the caption for each step */
+  /* a picture that keeps moving while it is on screen: cd.anim(g, seconds, step) redraws one layer every frame; a new step starts it again */
+  function picAnim(cd, sv) {
+    var g = S("g", { class: "pic-anim" }, sv), t0 = performance.now(), seen = false;
+    sv.__go = function () { t0 = performance.now(); };
+    (function fr(t) { if (sv.isConnected) seen = true; else if (seen || t - t0 > 8000) return;
+      if (seen && !document.hidden && sv.getBoundingClientRect().width) { g.innerHTML = ""; cd.anim(g, (t - t0) / 1000, sv.__k || 0); sv.appendChild(g); }
+      requestAnimationFrame(fr); })(t0);
+  }
   function picSteps(cd, sv, fc) {
     var n = cd.steps.length, k = -1, g = S("g", {}, sv), raf = 0, now = cd.from, txt = fc.querySelector(":scope > span"), nav = H("div", "pic-steps", null, fc);
     var back = H("button", "ps-b", "◀ Back", nav), lab = H("span", "ps-n", "", nav), next = H("button", "ps-b ps-go", "Next ▶", nav); back.type = next.type = "button";
     function mix(a, b, e) { var q = {}; for (var x in b) q[x] = typeof b[x] === "number" && typeof a[x] === "number" ? a[x] + (b[x] - a[x]) * e : b[x]; return q; }
     function show(j) {
-      var a = now, b = cd.state[j], t0 = performance.now(); k = j; cancelAnimationFrame(raf);
+      var a = now, b = cd.state[j], t0 = performance.now(); k = j; sv.__k = j; if (sv.__go) sv.__go(); cancelAnimationFrame(raf);
       txt.innerHTML = '<b class="ps-k">Step ' + (k + 1) + ".</b> " + cd.steps[k]; lab.textContent = (k + 1) + " / " + n;
       back.disabled = k === 0; next.innerHTML = k === n - 1 ? "Start again ↺" : "Next ▶";
       (function fr(t) { var e = Math.min(1, (t - t0) / 800), q = mix(a, b, 1 - Math.pow(1 - e, 3)); now = q; g.innerHTML = ""; cd.over(g, q, k); if (e < 1) raf = requestAnimationFrame(fr); })(t0);
