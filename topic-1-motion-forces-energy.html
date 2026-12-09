@@ -10670,16 +10670,32 @@ SIM.impulse = { id: "impulse", title: "Softening the blow: dropping an egg", vb:
     var BL = S("line", { x1: 370, x2: 690, stroke: "#d5261c", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg), BT = S("text", { x: 686, "text-anchor": "end", style: "font-size:12px;font-weight:700;fill:#d5261c", text: "the shell cracks above about 30 N" }, svg);
     function peak(k) { return dp / SURF[k].dt * Math.PI / 2; }
     function pulse(k) { var T = SURF[k].dt * 1000, Fm = dp / SURF[k].dt * Math.PI / 2, p = [[0, 0]]; for (var j = 0; j <= 40; j++) { var t = T * j / 40; p.push([2 + t, Fm * Math.sin(Math.PI * j / 40)]); } p.push([60, 0]); return p; }
+    /* how far the surface is pressed in under the egg, in picture units, it seconds after touching:
+       carpet dents a little and the pile stays slightly flattened; the foam cushion squashes deep, then springs back with a small bounce */
+    var IMP = 0.9;
+    function dent(k, it) { if (it <= 0 || st.broke) return 0;
+      if (k === 2) return it < 0.1 ? 5 * Math.sin(Math.PI / 2 * it / 0.1) : 2 + 3 * Math.exp(-(it - 0.1) / 0.08);
+      if (k === 3) return 4 * (1 - Math.exp(-it / 0.05)) + 27 * Math.exp(-it / 0.25) * Math.sin(7.85 * it);
+      return 0; }
+    function topPath(x0, x1, y, d, wid) { var q = []; for (var x = x0; x <= x1; x += 4) { var u = (x - 170) / wid; q.push(x + "," + (y + d * Math.exp(-u * u)).toFixed(2)); } return q; }
     function draw() {
-      var S0 = SURF[st.surf]; floor.innerHTML = ""; var squash = 0, impact = st.y >= 1 - 1e-9;
-      S("rect", { x: 70, y: gy, width: 200, height: 40, fill: S0.col }, floor); S("rect", { x: 70, y: gy, width: 200, height: 6, fill: S0.top }, floor);
-      if (st.surf === 3) S("rect", { x: 70, y: gy - 22, width: 200, height: 28, rx: 12, fill: S0.col, stroke: S0.top }, floor);
-      var surfY = st.surf === 3 ? gy - 22 : gy, dent = impact && st.surf >= 2 && !st.broke ? (st.surf === 3 ? 12 : 4) : 0;
-      var ey = top + 30 + Math.min(1, st.y) * (surfY - top - 30 - 28) + dent;
-      egg.innerHTML = ""; var sq = impact ? (st.broke ? 0.55 : 0.9) : 1;
+      var S0 = SURF[st.surf]; floor.innerHTML = ""; var impact = st.y >= 1 - 1e-9, it = impact ? st.t - Math.sqrt(2 * h / g) : 0, d = dent(st.surf, it); st.d = d;
+      var surfY = st.surf === 3 ? gy - 22 : gy;
+      if (st.surf < 2) { S("rect", { x: 70, y: gy, width: 200, height: 40, fill: S0.col }, floor); S("rect", { x: 70, y: gy, width: 200, height: 6, fill: S0.top }, floor); }
+      else if (st.surf === 2) { var cp = topPath(70, 270, gy, d, 24);
+        S("path", { d: "M70," + (gy + 40) + "L" + cp.join("L") + "L270," + (gy + 40) + "Z", fill: S0.col }, floor);
+        for (var x = 72; x <= 268; x += 5) { var u = (x - 170) / 24, yy = gy + d * Math.exp(-u * u), tl = 4 - 2.5 * (d / 5) * Math.exp(-u * u); S("line", { x1: x, y1: yy, x2: x + 1, y2: yy + tl, stroke: S0.top, "stroke-width": 1.6, "stroke-linecap": "round" }, floor); }
+        S("rect", { x: 70, y: gy + 34, width: 200, height: 6, fill: "#7a2a38" }, floor); }
+      else { var ct = topPath(82, 258, surfY, d, 40);
+        S("path", { d: "M70," + (gy + 40) + "L70," + (surfY + 12) + "Q70," + surfY + " 82," + surfY + "L" + ct.join("L") + "Q270," + surfY + " 270," + (surfY + 12) + "L270," + (gy + 40) + "Z", fill: S0.col, stroke: S0.top, "stroke-width": 1.5 }, floor);
+        S("polyline", { points: topPath(90, 250, surfY + 4, d * 0.92, 40).join(" "), fill: "none", stroke: "#fff3c4", "stroke-width": 2.5, "stroke-linecap": "round", opacity: 0.8 }, floor);
+        S("line", { x1: 70, y1: gy + 8, x2: 270, y2: gy + 8, stroke: S0.top, "stroke-width": 1, "stroke-dasharray": "3 4" }, floor); }
+      var sq = impact ? (st.broke ? 0.55 : 1 - 0.1 * Math.min(1, Math.max(0, d) / 16) - (st.surf === 2 ? 0.04 * d / 5 : 0)) : 1;
+      var ey = impact ? surfY + d - 26 * sq : top + 30 + Math.min(1, st.y) * (surfY - top - 30 - 28);
+      egg.innerHTML = "";
       if (impact && st.broke) { S("ellipse", { cx: 170, cy: surfY - 3, rx: 46, ry: 7, fill: "#fff8e6", stroke: "#e8dcc0" }, egg); S("circle", { cx: 176, cy: surfY - 6, r: 12, fill: "#ffb020" }, egg);
         S("path", { d: "M140,%y q8,-18 18,-6 l6,-10 l6,12".replace("%y", surfY - 6), fill: "#f6efe2", stroke: "#cdbf9f" }, egg); S("path", { d: "M188,%y q8,-14 16,2".replace("%y", surfY - 6), fill: "#f6efe2", stroke: "#cdbf9f" }, egg); }
-      else { S("ellipse", { cx: 170, cy: ey, rx: 20 / Math.sqrt(sq), ry: 26 * sq, fill: "#f6efe2", stroke: "#cdbf9f", "stroke-width": 1.5 }, egg); S("ellipse", { cx: 163, cy: ey - 9, rx: 5, ry: 8, fill: "#fff", opacity: 0.7 }, egg); }
+      else { S("ellipse", { cx: 170, cy: ey, rx: 20 / Math.sqrt(sq), ry: 26 * sq, fill: "#f6efe2", stroke: "#cdbf9f", "stroke-width": 1.5 }, egg); S("ellipse", { cx: 163, cy: ey - 9 * sq, rx: 5, ry: 8 * sq, fill: "#fff", opacity: 0.7 }, egg); }
       title.textContent = st.done ? (st.broke ? "Smash! On " + S0.n : "Safe! On " + S0.n) : "Drop it on " + S0.n;
       set(BL, { y1: G.Y(BREAK), y2: G.Y(BREAK) }); set(BT, { y: G.Y(BREAK) - 6 });
       st.tried.forEach(function (d, k) { if (d || (k === st.surf && st.y >= 1)) G.line("p" + k, pulse(k), COLS[k], k === st.surf ? 3.5 : 2.2); });
@@ -10696,7 +10712,8 @@ SIM.impulse = { id: "impulse", title: "Softening the blow: dropping an egg", vb:
     c.loop(function (dt) {
       if (!st.run) return; dt = Math.min(dt, 0.05); st.t += dt * 0.5; var tf = Math.sqrt(2 * h / g);
       st.y = Math.min(1, 0.5 * g * st.t * st.t / h);
-      if (st.t >= tf) { st.run = false; st.done = true; st.broke = peak(st.surf) > BREAK; st.tried[st.surf] = true; out(); c.changed(); }
+      if (st.t >= tf && !st.done) { st.done = true; st.broke = peak(st.surf) > BREAK; st.tried[st.surf] = true; out(); c.changed(); }
+      if (st.t >= tf + IMP) st.run = false;
       draw();
     });
     reset(); return { state: function () { return st; } };
