@@ -1415,13 +1415,20 @@ function topic(T) {
     var ids = subs.map(function (x) { return x.id; }), CK = "car" + c.n, car = null, carAt = null, busy = null, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (mp.road && mp.stops) {
       carAt = LS.get(CK, null); if (ids.indexOf(carAt) < 0) carAt = nx.id;
-      car = H("div", "wcar" + (IMG.kart ? " kart" : ""), IMG.kart ? '<span><img src="' + IMG.kart + '" alt=""></span>' : CAR, inner);   /* the kart GPT drew (t1-kart.png), or the drawn one */ car.setAttribute("aria-hidden", "true"); park(carAt);
+      car = H("div", "wcar" + (IMG.kart ? " kart" : ""), IMG.kart ? '<span><img src="' + IMG.kart + '" alt=""></span>' : CAR, inner);   /* the kart GPT drew (t1-kart.png), or the drawn one */ car.setAttribute("aria-hidden", "true"); park(carAt); requestAnimationFrame(function () { if (!busy) park(carAt); });
+      var onRs = function () { if (!car.isConnected) { window.removeEventListener("resize", onRs); return; } if (!busy) park(carAt); }; window.addEventListener("resize", onRs);
       var was = subById(carAt), ahead = ids.indexOf(nx.id) > ids.indexOf(carAt);
       if (was && complete(was) && ahead && !still) setTimeout(function () { if (car.isConnected && !busy) travel(nx, false); }, 650);
       else if (was && complete(was) && ahead) park(nx.id);
     }
     function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0, a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
-    function park(id) { carAt = id; LS.set(CK, id); var q = mp.stops[id]; if (q) place(q[0], q[1]); }
+    function park(id) { carAt = id; LS.set(CK, id); var q = spot(id); if (q) place(q[0], q[1], spotSide(id) > 0 ? -1 : 1, 0); }
+    /* where the car parks: right beside the number circle, on the side its road comes from, its wheels just touching the ring.
+       Worked out from the real sizes on screen, so it fits on a phone and on a big screen. Before the map is on screen: the road stop. */
+    function spotSide(id) { return mp.stops[id][0] >= mp.pins[id][0] ? 1 : -1; }
+    function spot(id) { var q = mp.stops[id], ring = pins[id] && pins[id].querySelector(".pin-ring"), ir = inner.getBoundingClientRect(); if (!q || !ring || !ir.width || !car.offsetWidth) return q;
+      var r = ring.getBoundingClientRect(), cx = (r.left + r.width / 2 - ir.left) / ir.width * 100, cy = (r.top + r.height / 2 - ir.top) / ir.height * 100;
+      return [cx + spotSide(id) * (ring.offsetWidth / 2 + car.offsetWidth * 0.5 - 3) / ir.width * 100, cy + car.offsetHeight * 0.36 / ir.height * 100]; }
     function route(a, b) {   /* the shortest way from place a to place b over the traced roads (points that appear in two roads join them) */
       var G = {}, K = function (p) { return p[0] + "," + p[1]; }, P = {};
       mp.road.forEach(function (r) { r.forEach(function (p, i) { var k = K(p); P[k] = p; G[k] = G[k] || {}; if (i) { var k0 = K(r[i - 1]), w = Math.hypot(p[0] - r[i - 1][0], (p[1] - r[i - 1][1]) / 1.5); G[k][k0] = w; G[k0][k] = w; } }); });
@@ -1438,7 +1445,7 @@ function topic(T) {
       var to = s.id, done = false;
       function arrive() { if (done) return; done = true; park(to); car.classList.remove("go"); if (enter) zoom(s, then); else busy = null; }
       if (carAt === to) { arrive(); return; }
-      var path = S("path", { d: smoothD(route(carAt, to)), fill: "none", stroke: "none" }, road), L = path.getTotalLength(), T = Math.max(1600, Math.min(6400, L / 36 * 1000)), t0 = null, raf = 0;
+      var path = S("path", { d: smoothD([spot(carAt)].concat(route(carAt, to), [spot(to)])), fill: "none", stroke: "none" }, road), L = path.getTotalLength(), T = Math.max(1600, Math.min(6400, L / 36 * 1000)), t0 = null, raf = 0;
       car.classList.add("go");
       function step(now) { if (done) return; if (t0 == null) t0 = now; var u = Math.min(1, (now - t0) / T), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, d = e * L, p = path.getPointAtLength(d), q = path.getPointAtLength(Math.min(L, d + 1.5)), o = d + 1.5 > L ? path.getPointAtLength(Math.max(0, d - 1.5)) : p;
         if (d + 1.5 > L) place(p.x / 3, p.y / 2, p.x - o.x, p.y - o.y); else place(p.x / 3, p.y / 2, q.x - p.x, q.y - p.y);
