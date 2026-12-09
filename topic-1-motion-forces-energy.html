@@ -2420,7 +2420,7 @@ SIM.vectors = { id: "vectors", title: "Two tugs pulling a ship", vb: [720, 440],
     }
     function out() {
       var R = Math.hypot(st.fx, st.fy), deg = Math.atan2(st.fy, st.fx) * 180 / Math.PI;
-      c.out.innerHTML = "<span class='f'><i>R</i> = √(" + st.fx + "² + " + st.fy + "²) = <b class='v'>" + sig(R, 3) + " kN</b></span> &nbsp;·&nbsp; <span class='f'>tan <i>θ</i> = " + fr(st.fy, st.fx) + ", so <i>θ</i> = <b class='v'>" + (R ? sig(deg, 3) : "–") + "°</b> north of east</span><br>Force is a vector, so the two forces are added tip to tail. On a scale drawing the resultant is the diagonal of the rectangle."; c.changed();
+      c.out.innerHTML = "<span class='f'>$R = \\sqrt{" + st.fx + "^2 + " + st.fy + "^2}$ = <b class='v'>" + sig(R, 3) + " kN</b></span> &nbsp;·&nbsp; <span class='f'>tan <i>θ</i> = " + fr(st.fy, st.fx) + ", so <i>θ</i> = <b class='v'>" + (R ? sig(deg, 3) : "–") + "°</b> north of east</span><br>Force is a vector, so the two forces are added tip to tail. On a scale drawing the resultant is the diagonal of the rectangle."; c.changed();
     }
     U.slider(c.panel, { label: "Tug pulling east", min: 0, max: 50, step: 5, value: st.fx, unit: "kN" }, function (v) { st.fx = v; out(); });
     U.slider(c.panel, { label: "Tug pulling north", min: 0, max: 50, step: 5, value: st.fy, unit: "kN" }, function (v) { st.fy = v; out(); });
@@ -3412,7 +3412,7 @@ function work(spec) { return function (s) {
     items.forEach(function (it) { if (it[2]) it[0].style.strokeDashoffset = cur >= it[1] ? 0 : 22; else it[0].style.opacity = cur >= it[1] ? 1 : 0; });
     if (!live) return;
     s.setAttribute("data-step", cur); cap.textContent = cur ? "Step " + cur + " of " + n : "Watch it being written"; bt.textContent = cur >= n ? "Again ↻" : cur ? "Next ▶" : "Start ▶";
-    var fc = s.parentNode && s.parentNode.querySelector("figcaption span"); if (fc) { if (!fc.hasAttribute("data-t")) fc.setAttribute("data-t", fc.innerHTML); fc.innerHTML = cur ? '<em class="tagd">STEP ' + cur + "</em>" + spec.say[cur].replace(/<(\/?)b>/g, "<$1strong>") : fc.getAttribute("data-t"); }   /* strong, not b: a b in a caption is the card's title and sits on its own line */
+    var fg = s.closest && s.closest("figure"), fc = fg && fg.querySelector("figcaption > span");   /* the caption line, not the red S badge inside the title */ if (fc) { if (!fc.hasAttribute("data-t")) fc.setAttribute("data-t", fc.innerHTML); fc.innerHTML = cur ? '<em class="tagd">STEP ' + cur + "</em>" + spec.say[cur].replace(/<(\/?)b>/g, "<$1strong>") : fc.getAttribute("data-t"); }   /* strong, not b: a b in a caption is the card's title and sits on its own line */
   }
   paint();
   var tries = 0; (function wait() { var t0 = marks[0] && marks[0].tx; if (!marks.length) return; if (s.isConnected && t0.getComputedTextLength() > 0) ink(); else if (tries++ < 900) setTimeout(wait, 100); })();
@@ -3665,7 +3665,7 @@ PICS["1.1s"] = { title: "Scalars and vectors", img: "l11", goal: "Some quantitie
   { h: "The direction: tan θ", s: true, t: "Give the direction as an angle. Measure it from one of the forces. In the right-angled triangle, tan θ = opposite ÷ adjacent. Press Start to watch it worked out.",
     draw: work({ lines: [
       { y: 22, typed: 1, size: 12.5, parts: ["40 kN east  and  30 kN north"] },
-      { y: 52, st: 1, size: 13, parts: ["R =   ", { k: "r", p: ["40", ["2"], " + 30", ["2"]] }, "  = 50 kN"], marks: [{ k: "r", root: 1, st: 1 }] },
+      { y: 52, st: 1, size: 13, parts: ["R =   ", { k: "r", p: ["40", ["2"], " + 30", ["2"]] }, " = 50 kN"], marks: [{ k: "r", root: 1, st: 1 }] },
       { y: 82, st: 2, size: 13, parts: ["tan θ = ", { k: "o", c: RED, p: ["30"] }, " ÷ ", { k: "a", c: INK, p: ["40"] }, " = 0.75"] },
       { y: 112, st: 3, size: 13, parts: ["θ = tan", ["−1"], " 0.75 = ", { k: "t", c: RED, p: ["36.9°"] }] }],
       say: ["", "First the size. The forces are at right angles, so use Pythagoras: <b>50 kN</b>.", "Now the direction. Measured from the 40 kN force, the 30 kN side is <b>opposite</b> the angle and the 40 kN side is <b>adjacent</b> to it.", "On the calculator press <b>SHIFT tan</b> 0.75. The resultant is <b>50 kN at 37° north of east</b>."] }) },
