@@ -945,6 +945,7 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .pic-pause{position:absolute;left:8px;bottom:8px;font:inherit;font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:9px;border:1.5px solid #c9c3b2;background:rgba(255,255,255,.92);color:var(--ink);cursor:pointer;z-index:2}
 .pic-pause.on{background:#6741d9;border-color:#6741d9;color:#fff}
 .s3-b.s3-pz.on{background:#6741d9;color:#fff}.s3-b:disabled{opacity:.45;cursor:default}
+.sx-z{cursor:pointer}
 </style>
 </head>
 <body>
@@ -7250,6 +7251,107 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
     if (W3) W3.aim(); draw(); draw3(0.016);
     return { state: function () { return st; }, view: W3 };
   } };
+
+/* ---------- The jump, stage by stage: his sheet 2.6. Five stages, each with W and R arrows that grow and shrink,
+   Newton's second law with numbers (down is positive), the velocity–time graph, and the sentence to write in an exam.
+   One 80 kg skydiver: R = k v², k = 0.3136 kg/m in free fall (terminal velocity 50 m/s), 21.8 kg/m with the parachute (6 m/s), opened at 22 s over 3 s. ---------- */
+SIM.skyexplain = { id: "skyexplain", title: "The jump, stage by stage", vb: [720, 470], wide: true,
+  intro: "Play the jump. It stops at the end of each stage so you can read the forces, Newton's second law and the sentence to write in an exam. Tap a stage to go straight to it.",
+  challenges: [
+    { t: "Play the whole jump, stage by stage, to the end.", ok: function (s) { return s.done; } },
+    { t: "Find the stage where the resultant force points up while the skydiver is still moving down.", ok: function (s) { return s.stage === 3 && s.t > s.B[3] + 0.8; } }],
+  mount: function (c) {
+    var svg = c.svg, m = 80, W = m * g, k1 = W / 2500, k2 = W / 36, TO = 22, TR = 3, T = 40, DT = 0.005, tab = [], v = 0, t, i;
+    function kAt(t) { return t < TO ? k1 : k1 + (k2 - k1) * ease((t - TO) / TR); }
+    for (i = 0; i * DT <= T + 1e-9; i++) { t = i * DT; var R0 = kAt(t) * v * v, a0 = (W - R0) / m; tab.push([t, v, R0, a0]); v += a0 * DT; }
+    function at(t) { return tab[clamp(Math.round(t / DT), 0, tab.length - 1)]; }
+    var B = [0, 1.0], q = tab.filter(function (r) { return r[0] > 2 && r[3] < 0.25; })[0]; B.push(q[0]); B.push(TO); q = tab.filter(function (r) { return r[0] > TO + TR && Math.abs(r[3]) < 0.25; })[0]; B.push(q[0]); B.push(T);
+    var RATE = [0.35, 2.6, 2.4, 0.9, 2.6], NAME5 = ["Jumping out", "Speeding up, but less and less", "Terminal velocity", "The parachute opens", "A new, lower terminal velocity"];
+    var st = { t: 0, stage: 0, play: false, stopEach: true, done: false, B: B, seen: [true, false, false, false, false] };
+    defs3(svg);
+    /* the photo panel */
+    var PX = 14, PY = 14, PW = 260, PH = 442, clip = "skx" + Math.random().toString(36).slice(2, 7);
+    S("rect", { x: PX, y: PY, width: PW, height: PH, fill: url("sxsky") }, S("clipPath", { id: clip }, S("defs", {}, svg)));
+    var pg = S("g", { "clip-path": "url(#" + clip + ")" }, svg);
+    S("rect", { x: PX, y: PY, width: PW, height: PH, fill: "#6aa6e8" }, pg);
+    var ph = [IMG.c12sky, IMG.c12chute].map(function (src) { return src ? S("image", { href: src, x: PX - 223, y: PY, width: 707, height: 442, preserveAspectRatio: "xMidYMid slice" }, pg) : S("g", {}, pg); });
+    var air = S("g", {}, pg), streaks = []; for (i = 0; i < 16; i++) streaks.push({ x: PX + 12 + (i * 53) % (PW - 24), y: (i * 97) % PH, l: 16 + (i * 7) % 18, e: S("line", { stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round", opacity: 0.55 }, air) });
+    var fg = S("g", {}, pg), vtag = S("g", {}, svg);
+    S("rect", { x: PX, y: PY, width: PW, height: PH, rx: 12, fill: "none", stroke: "#d0d5dd", "stroke-width": 2 }, svg);
+    /* the right side: title, Newton's second law, graph */
+    var title = S("text", { x: 292, y: 36, style: "font-size:19px;font-weight:800;fill:#1b2333" }, svg), stNo = S("text", { x: 708, y: 36, "text-anchor": "end", style: "font-size:13px;font-weight:800;fill:#6741d9" }, svg);
+    S("rect", { x: 290, y: 50, width: 418, height: 168, rx: 12, fill: "#fff", stroke: "#e0dbcd", "stroke-width": 1.5 }, svg);
+    S("text", { x: 304, y: 72, style: "font-size:12.5px;font-weight:800;fill:#6b6f66", text: "NEWTON'S SECOND LAW · taking down as positive (+↓)" }, svg);
+    var L1 = S("text", { x: 304, y: 102, style: "font-size:21px;font-weight:800;fill:#1b2333" }, svg), L2 = S("text", { x: 304, y: 134, style: "font-size:18px;font-weight:800;fill:#1b2333" }, svg),
+      L3 = S("text", { x: 304, y: 166, style: "font-size:18px;font-weight:700;fill:#344054" }, svg), L4 = S("text", { x: 304, y: 200, style: "font-size:18px;font-weight:800" }, svg);
+    var side = [S("text", { x: 700, y: 101, "text-anchor": "end", style: "font-size:14.5px;font-weight:700;fill:#475467" }, svg)];
+    var G = U.graph(svg, { x: 352, y: 262, w: 348, h: 156, xl: "time / s", yl: "velocity / m/s", xmax: T, ymax: 60, title: "velocity–time" });
+    var zg = S("g", {}, svg), zc = S("g", {}, svg); G.plots.parentNode.insertBefore(zg, G.plots);
+    var zones = [0, 1, 2, 3, 4].map(function (k) { var x0 = G.X(B[k]), x1 = G.X(B[k + 1]), z = S("g", { class: "sx-z", "data-stage": k, role: "button", "aria-label": "Stage " + (k + 1) }, zg);
+      var r = S("rect", { x: x0, y: 262, width: x1 - x0, height: 156, fill: "#fff3bf", opacity: 0 }, z); S("line", { x1: x1, y1: 262, x2: x1, y2: 418, stroke: "#98a2b3", "stroke-dasharray": "4 4", opacity: k < 4 ? 1 : 0 }, z);
+      var cx = Math.max(x0 + 11, (x0 + x1) / 2), zb = S("g", { class: "sx-z", "data-stage": k, role: "button", "aria-label": "Go to stage " + (k + 1) }, zc), cc = S("circle", { cx: cx, cy: 276, r: 10, fill: "#1b2333" }, zb); S("text", { x: cx, y: 280.5, "text-anchor": "middle", style: "font-size:12px;font-weight:800;fill:#fff", text: String(k + 1) }, zb);
+      z.addEventListener("click", function () { go(k); }); zb.addEventListener("click", function () { go(k); }); return { r: r, c: cc }; });
+    var full = tab.filter(function (r, j) { return j % 20 === 0; }).map(function (r) { return [r[0], r[1]]; });
+    /* arrows */
+    function arrow(gp, x, y1, y2, col, w) { var d = y2 > y1 ? 1 : -1, L = Math.abs(y2 - y1); if (L < 2) return; var hl = Math.min(16, L * 0.6), hw = hl * 0.62, yb = y2 - d * hl;
+      S("line", { x1: x, y1: y1, x2: x, y2: yb, stroke: "#101418", "stroke-width": w + 3, "stroke-linecap": "round", opacity: 0.45 }, gp); S("polygon", { points: [x, y2 + d * 1.5, x - hw - 1.5, yb - d, x + hw + 1.5, yb - d].join(" "), fill: "#101418", opacity: 0.45 }, gp);
+      S("line", { x1: x, y1: y1, x2: x, y2: yb, stroke: col, "stroke-width": w, "stroke-linecap": "round" }, gp); S("polygon", { points: [x, y2, x - hw, yb, x + hw, yb].join(" "), fill: col }, gp); }
+    function pill(gp, x, y, txt, bgc, anchor) { var w = txt.length * 7.4 + 14, x0 = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x; x0 = clamp(x0, PX + 4, PX + PW - w - 4);
+      S("rect", { x: x0, y: y - 15, width: w, height: 21, rx: 10.5, fill: bgc, opacity: 0.93 }, gp); S("text", { x: x0 + w / 2, y: y, "text-anchor": "middle", style: "font-size:12.5px;font-weight:800;fill:#fff", text: txt }, gp); }
+    var SC = 90 / W, CAP = 235;
+    function draw() {
+      var r = at(st.t), k = st.stage, eq = k === 2 || k === 4, vv = r[1], R = eq ? W : r[2], a = eq ? 0 : r[3], F = W - R, op = clamp((st.t - TO + 0.3) / 1.2, 0, 1);
+      ph[0].setAttribute("opacity", 1 - op); ph[1].setAttribute("opacity", op);
+      var bx = 144 + (136 - 144) * op, by = 259 + (319 - 259) * op;
+      fg.innerHTML = "";
+      var rl = Math.min(CAP, R * SC), wl = W * SC, fl = Math.min(CAP, Math.abs(F) * SC);
+      arrow(fg, bx, by, by - rl, "#e4258c", 7); arrow(fg, bx, by, by + wl, "#e4258c", 7);
+      if (rl > 6) pill(fg, bx + 12, by - rl + 12, "R = " + Math.round(R) + " N", "#a3125e", "start"); pill(fg, bx + 12, by + wl - 2, "W = " + Math.round(W) + " N", "#a3125e", "start");
+      if (R * SC > CAP) S("text", { x: bx - 10, y: by - CAP + 4, "text-anchor": "end", style: "font-size:11px;font-weight:800;fill:#fff", text: "≈ " + (R / W).toFixed(1) + " × W" }, fg);
+      var fx = PX + PW - 30;
+      if (!eq) { fl = Math.max(fl, 10); arrow(fg, fx, by, by + (F > 0 ? fl : -fl), "#12b76a", 6); pill(fg, fx - 10, F > 0 ? by - 8 : by + 22, "resultant " + Math.round(Math.abs(F)) + " N " + (F > 0 ? "↓" : "↑"), "#0b7a47", "end"); }
+      else pill(fg, fx, by - 6, "resultant = 0", "#0b7a47", "end");
+      var vl = Math.min(110, vv * 2.1), vx = PX + 26;
+      if (vl > 3) { arrow(fg, vx, by - 20, by - 20 + vl, "#ffffff", 4); }
+      vtag.innerHTML = ""; pill(vtag, PX + 10, PY + 26, "velocity " + vv.toFixed(1) + " m/s ↓", "rgba(16,24,40,.82)", "start"); pill(vtag, PX + 10, PY + 52, "t = " + st.t.toFixed(1) + " s", "rgba(16,24,40,.6)", "start");
+      /* air rushing past */
+      streaks.forEach(function (sk) { set(sk.e, { x1: sk.x, y1: PY + sk.y, x2: sk.x, y2: PY + sk.y + sk.l * Math.min(2, 0.3 + vv / 25), opacity: Math.min(0.6, 0.1 + vv / 60) }); });
+      title.textContent = NAME5[k]; stNo.textContent = "Stage " + (k + 1) + " of 5";
+      L1.textContent = "F = m a";
+      L2.textContent = ["W − R = m a, and R ≈ 0", "W − R = m a  (R is growing)", "R = W, so F = W − R = 0", "W − R = m a  (now R > W)", "R = W again, so F = 0"][k];
+      L3.textContent = Math.round(W) + " − " + Math.round(R) + " = " + m + " × a";
+      var az = eq, aT = az ? "a = 0" : "a = " + (a > 0 ? "+" : "−") + sig(Math.abs(a), 2) + " m/s²";
+      L4.textContent = aT + "  " + (az ? "→ constant velocity" : a > 0 ? "→ speeding up (↓)" : "→ a < 0 (↑): slowing down"); L4.style.fill = az ? "#0b7a47" : a > 0 ? "#1d4ed8" : "#c2410c";
+      side[0].textContent = "m = " + m + " kg,  W = mg = " + Math.round(W) + " N";
+      zones.forEach(function (z, j) { z.r.setAttribute("opacity", j === k ? 0.85 : 0); z.c.setAttribute("fill", j === k ? "#6741d9" : "#1b2333"); });
+      G.line("all", full, "#e4dccb", 2.5); G.line("v", full.filter(function (p) { return p[0] <= st.t; }).concat([[st.t, vv]]), "#d5261c", 3); G.dot("d", st.t, vv, "#d5261c", 6);
+      pbtn.innerHTML = st.play ? "❚❚ Pause" : st.done ? "↺ Play again" : atEnd() ? "▶ Next stage" : "▶ Play";
+      out();
+    }
+    var SAY = [
+      "At the start the skydiver is not moving, so there is no air resistance. The only force is the <b>weight</b>, so the <b>resultant force is downwards</b> and the skydiver <b>accelerates downwards</b> at <b>g = 9.8 m/s²</b>.",
+      "As the speed increases, the <b>air resistance increases</b>. The <b>resultant force (W − R) decreases</b>, so the <b>acceleration decreases</b>. The skydiver still speeds up, but more and more slowly: the graph gets less steep.",
+      "The air resistance becomes <b>equal to the weight</b>. The forces are balanced, so the <b>resultant force is zero</b> and the <b>acceleration is zero</b>. The skydiver falls at a <b>constant speed</b>: the <b>terminal velocity</b>. (Newton's first law: balanced forces, constant velocity.)",
+      "When the parachute opens, its large area makes the <b>air resistance much greater than the weight</b>. The <b>resultant force is upwards</b>, opposite to the velocity, so the skydiver <b>decelerates</b> (slows down) while still moving down. As the speed decreases, the <b>air resistance decreases</b>.",
+      "The air resistance decreases until it is <b>equal to the weight again</b>. The <b>resultant force is zero</b>, so the acceleration is zero and the skydiver falls at a <b>new, lower terminal velocity</b>."];
+    function out() { c.out.innerHTML = "<b>How to write it</b> (stage " + (st.stage + 1) + "): " + SAY[st.stage] +
+      "<br><span class='S'>Tip</span> A full answer says what happens to the <b>air resistance</b>, the <b>resultant force</b> and the <b>acceleration</b>, in that order."; }
+    function atEnd() { return !st.play && st.t >= B[st.stage + 1] - 1e-6; }
+    function go(k) { st.stage = k; st.t = B[k]; st.done = false; st.play = true; st.seen[k] = true; draw(); c.changed(); }
+    function play() { if (st.play) { st.play = false; draw(); return; } if (st.done) { go(0); return; } if (atEnd() && st.stage < 4) { st.stage++; st.seen[st.stage] = true; } st.play = true; draw(); c.changed(); }
+    var pbtn = U.buttons(c.panel, [{ label: "▶ Play", pri: true, on: play }, { label: "Start again", on: function () { st.play = false; st.stage = 0; st.t = 0; st.done = false; draw(); c.changed(); } }])[0];
+    U.choice(c.panel, { label: "Go to a stage", value: -1, options: [0, 1, 2, 3, 4].map(function (k) { return { v: k, label: String(k + 1) }; }) }, function (k) { go(k); });
+    U.toggle(c.panel, "Stop at the end of each stage", true, function (x) { st.stopEach = x; });
+    c.loop(function (dt) {
+      streaks.forEach(function (sk) { sk.y -= dt * (40 + at(st.t)[1] * 9); if (sk.y < -40) sk.y += PH + 40; });
+      if (st.play) { var e = B[st.stage + 1]; st.t += dt * RATE[st.stage];
+        if (st.t >= e) { if (st.stage === 4) { st.t = T; st.play = false; st.done = true; c.changed(); } else if (st.stopEach) { st.t = e; st.play = false; c.changed(); } else { st.stage++; st.seen[st.stage] = true; } } }
+      draw();
+    });
+    draw(); return { state: function () { return st; } };
+  } };
+function url(id) { return "url(#" + id + ")"; }
+function defs3(svg) { var d = S("defs", {}, svg); d.innerHTML = '<linearGradient id="sxsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8fd8"/><stop offset="1" stop-color="#a9d0f2"/></linearGradient>'; return d; }
 })();
 
 </script>
@@ -8626,6 +8728,21 @@ function kpt(i, u) { var x = KP[i][0], y = KP[i][1], w = i < 3 ? 66 : 80, h = 50
   var X = x + 6 + (w - 12) * u, d = (h - 12) / (w - 12);
   return i === 3 ? [X, y + h - 4 - (h - 12) * u * u, -2 * u * d] : [X, y + h - 4 - (h - 12) * (1 - (1 - u) * (1 - u)), -2 * (1 - u) * d]; }
 var KU = [[0.08, 0.66], [0.3, 0.92], [0.08, 0.92], [0.05, 0.82], [0.04, 0.95]];
+/* the ticker-tape pictures: a bench, the timer on the right; tickTape draws the tape pulled out to the left. mode 1 steady, 2 faster, 3 accelerating, 4 speeding up then slowing; p = how far through the run (0 to 1) */
+function tickBase(s) { bg(s, "#efe6d4"); S("rect", { x: 0, y: 92, width: 240, height: 40, fill: "#c99a62" }, s); S("rect", { x: 0, y: 92, width: 240, height: 3, fill: "#8f6a3c", opacity: 0.5 }, s);
+  var g = S("g", { transform: "translate(212,92)" }, s); S("rect", { x: -20, y: -26, width: 40, height: 26, rx: 4, fill: "#d9dee6", stroke: "#667085" }, g); S("circle", { cx: -6, cy: -17, r: 7, fill: "#f3c7d0", stroke: "#9b6b76" }, g);
+  S("rect", { x: 0, y: -30, width: 18, height: 4, rx: 2, fill: "#475467" }, g); S("circle", { cx: 12, cy: -6, r: 2.6, fill: "#d5261c" }, g); S("circle", { cx: 6, cy: -6, r: 2.6, fill: "#1b2333" }, g);
+  txt(s, 236, 58, "ticker-tape timer", "end", 7, "#475467", 700); }
+function tickTape(s, mode, p, measure) {
+  var X = function (t) { return mode === 1 ? 8.5 * t : mode === 2 ? 17 * t : mode === 3 ? 4 * t + 0.22 * t * t : t <= 10 ? 4 * t + 0.35 * t * t : 75 + 11 * (t - 10) - 0.5 * (t - 10) * (t - 10); },
+    n = [0, 18, 9, 18, 21][mode], now = p * n, x0 = 200, sc = mode === 4 ? 1.15 : 1;
+  var L = Math.min(195, X(now) * sc + 2); S("rect", { x: x0 - L, y: 74, width: L + 16, height: 9, fill: "#fff", stroke: "#b7bdc8", "stroke-width": 0.6 }, s);
+  var tx = x0 - L; S("ellipse", { cx: tx - 14, cy: 93, rx: 17, ry: 2, fill: "#000", opacity: 0.18 }, s); S("rect", { x: tx - 30, y: 70, width: 30, height: 13, rx: 2, fill: "#b07a43", stroke: "#6e4722", "stroke-width": 0.7 }, s);
+  [tx - 23, tx - 7].forEach(function (x) { S("circle", { cx: x, cy: 87, r: 5, fill: "#f2c400", stroke: "#a67c00", "stroke-width": 0.8 }, s); S("circle", { cx: x, cy: 87, r: 1.3, fill: "#6b5200" }, s); });
+  txt(s, tx - 15, 65, "← trolley", "middle", 7, "#475467", 700);
+  for (var i = 0; i <= Math.floor(now + 1e-6); i++) { var x = x0 - (X(now) - X(i)) * sc; if (x > 4) S("circle", { cx: x, cy: 78.5, r: 1.3, fill: "#1b2333" }, s); }
+  if (measure) { var a = x0 - (X(now) - X(5)) * sc, b = x0 - (X(now) - X(10)) * sc; pl(s, [[a, 88], [a, 92], [b, 92], [b, 88]], PINK, 1.2); txt(s, (a + b) / 2, 101, "5 gaps = 0.1 s", "middle", 7, "#8f2414", 800);
+    pl(s, [[a, 70], [a, 66], [b, 66], [b, 70]], BLU, 1.2); txt(s, (a + b) / 2, 63, "30 mm", "middle", 7, BLU, 800); } }
 PICS["1.2s"] = { title: "Motion", img: "l12", goal: "Describe how things move: how far, which way, how fast and how quickly the speed changes. Then read all of it from a graph: the slope and the area under the line.",
   steps: ["Distance and displacement", "Speed and velocity", "Acceleration", "Slope and area", "Motion graphs", "Falling"], cards: [
   /* 0 to 2: distance and displacement */
@@ -8807,7 +8924,21 @@ PICS["1.2s"] = { title: "Motion", img: "l12", goal: "Describe how things move: h
       S("circle", { cx: cx, cy: cy, r: 4, fill: "#1b2333" }, s);
       if (q.ar > 0.5) va(s, cx, cy - 4, cx, cy - 4 - q.ar * 0.5, BLU, 2.4); va(s, cx, cy + 4, cx, cy + 14, "#e8590c", 2.4);
       txt(s, cx + 6, cy - 5, "air res.", "start", 5.6, BLU, 800); txt(s, cx + 6, cy + 12, "weight", "start", 5.6, "#e8590c", 800);
-      txt(s, cx + 1, 83, k === 1 || k === 4 ? "resultant = 0" : k === 0 ? "resultant ↓" : "resultant ↑", "middle", 6.5, k === 1 || k === 4 ? GRN : PINK, 800); } }],
+      txt(s, cx + 1, 83, k === 1 || k === 4 ? "resultant = 0" : k === 0 ? "resultant ↓" : "resultant ↑", "middle", 6.5, k === 1 || k === 4 ? GRN : PINK, 800); } },
+  /* 20: the ticker-tape timer (his sheet 2.02); the tape comes out of the timer in slow motion, one kind of motion per step */
+  { h: "Recording motion: ticker tape", t: "A ticker-tape timer punches 50 dots every second on a paper tape pulled by a trolley. Steady speed: dots evenly spaced. Faster: further apart. Accelerating: the gaps grow. Slowing down: the gaps shrink.",
+    draw: function (s) { tickBase(s); tickTape(s, 2, 1); },
+    base: function (s) { tickBase(s); },
+    steps: ["The timer punches <b>50 dots every second</b>, so the time between two dots is 1 ÷ 50 = <b>0.02 s</b>. The trolley pulls the tape through the timer.",
+      "<b>Steady speed</b>: the dots are the <b>same distance apart</b>. The tape moves the same distance in every 0.02 s.",
+      "<b>A higher steady speed</b>: the dots are still evenly spaced, but <b>further apart</b> than before.",
+      "<b>Accelerating</b>: the gaps between the dots <b>get bigger</b>. Each gap still took 0.02 s, so the trolley is going faster and faster.",
+      "<b>Accelerating, then slowing down</b> (retardation): the gaps get bigger, then <b>smaller</b>.",
+      "<b>Speed from the tape</b>: 5 gaps take 5 × 0.02 = <b>0.1 s</b>. If those 5 gaps measure 30 mm, the speed = 30 mm ÷ 0.1 s = 300 mm/s = <b>0.3 m/s</b>."],
+    from: {}, state: [{}, {}, {}, {}, {}, {}],
+    over: function (s, q, k) { var w = ["50 dots every second: 0.02 s apart", "steady speed: equal gaps", "higher steady speed: bigger equal gaps", "accelerating: gaps get bigger", "speeding up, then slowing down", "5 gaps = 0.1 s → speed = distance ÷ 0.1 s"][k]; tg(s, 120, 22, w, "middle", { bold: true, size: 9 }); },
+    anim: function (s, t, k) { if (k === 5) { tickTape(s, 1, 1, true); return; } var mode = [1, 1, 2, 3, 4][k], T = 5.2; tickTape(s, mode, Math.min(1, (t % T) / 4.2)); } },
+  ],
   why: { hook: "How fast is fast? A sprinter, a car and a falling stone can all reach 10 m/s, but they get there in very different ways. To describe motion you need four things: <b>where</b>, <b>which way</b>, <b>how fast</b> and <b>how quickly the speed changes</b>. A graph can show all of them at once.",
     life: [
       { img: "w12camera", tag: "average speed", h: "Average speed checks", t: "Two cameras far apart on a motorway time each car between them. Distance ÷ time gives its average speed, even if it slowed down for the first camera." },
@@ -10604,6 +10735,9 @@ IGCSE.topic({ id: "1", title: "Motion, Forces and Energy",
       { part: "Acceleration", name: "Speeding up", c: [6] },
       { part: "Acceleration", name: "Slowing down", c: [7] },
       { part: "Acceleration", name: "Worked example", c: [8] },
+      { part: "Acceleration", name: "Ticker tape", c: [20], ask: [
+        { q: "On a ticker tape the dots get further and further apart. What is the trolley doing?", o: ["Accelerating", ["Moving at a steady speed", "At a steady speed the gaps stay the same. Here every 0.02 s it goes further."], ["Slowing down", "Slowing down makes the gaps smaller, not bigger."]], why: "Each gap takes the same time, 0.02 s. Bigger gaps mean more distance in the same time: the speed is increasing." }] },
+      { part: "Acceleration", sim: SIM.ticker },
       { part: "Slope and area", name: "Slope", c: [9], say: "Every graph in this chapter is read the same way: its slope and the area under it. The units tell you what each one means." },
       { part: "Slope and area", name: "Area", c: [10], ask: [
         { q: "On a speed–time graph, what does the slope give?", o: ["acceleration", ["distance", "Distance is the area. The slope is (m/s) ÷ s = m/s²."], ["speed", "The y-axis already shows the speed. The slope is (m/s) ÷ s."]], why: "y unit ÷ x unit = (m/s) ÷ s = m/s²: the acceleration." },
@@ -10623,9 +10757,10 @@ IGCSE.topic({ id: "1", title: "Motion, Forces and Energy",
         { q: "Just after the parachute opens, the skydiver is still moving down. Which is true?", o: ["Air resistance is bigger than weight, so the skydiver slows down", ["Weight is bigger than air resistance, so the skydiver speeds up", "The big parachute makes the air resistance jump up, far above the weight."], ["The skydiver starts to move upwards", "The resultant force is upward, so the skydiver slows down, but keeps moving down."], ["Air resistance equals weight", "Not yet: the forces are equal again only at the new terminal velocity."]], why: "An upward resultant force on something moving down slows it down. It does not make it go up." }] },
       { part: "Falling", name: "The whole jump", c: [19], ask: [
         { q: "Why is the terminal velocity with the parachute open lower?", o: ["The big parachute gives enough air resistance to equal the weight at a lower speed", ["The skydiver's weight is smaller", "The weight does not change. The parachute changes the air resistance."], ["Air resistance is now bigger than the weight", "At any terminal velocity the two forces are equal."], ["Gravity is weaker near the ground", "g hardly changes over a few kilometres."]], why: "Air resistance depends on speed and on area. With a large area, it reaches the weight at a much lower speed." }] },
+      { part: "Falling", sim: SIM.skyexplain },
       { part: "Falling", sim: SIM.skydiver }]; return b; })(IGCSE.pics["1.2s"]),
     ideas: [], eqs: [{ f: "<i>v</i> = " + fr("<i>s</i>", "<i>t</i>"), n: "Speed = distance ÷ time" }, { f: "average speed = " + fr("total distance", "total time"), n: "For a whole journey" }, { f: "<i>a</i> = " + fr("Δ<i>v</i>", "Δ<i>t</i>"), n: "Acceleration, in m/s²", s: true }],
-    sims: [SIM.updown, SIM.slopes, SIM.tangent, SIM.road, SIM.freefall, SIM.skydiver],
+    sims: [SIM.updown, SIM.ticker, SIM.slopes, SIM.tangent, SIM.road, SIM.freefall, SIM.skyexplain, SIM.skydiver],
     quick: [
       function () { var d = rs(120, 900, 30), t = pick([15, 20, 30, 40, 60]); return { q: "A cyclist travels " + d + " m in " + t + " s. Calculate the average speed.", unit: "m/s", a: d / t, sol: f("<i>v</i> = " + fr(d + " m", t + " s") + " = <b>" + sig(d / t, 3) + " m/s</b>") }; },
       function () { var u = ri(2, 10), a = rs(0.5, 3, 0.5), t = ri(4, 12), v = u + a * t; return { q: "<span class='S'>S</span>A car speeds up from " + u + " m/s to " + v + " m/s in " + t + " s. Calculate its acceleration.", unit: "m/s²", a: a, sol: f("<i>a</i> = " + fr(v + " − " + u, t) + " = <b>" + sig(a, 3) + " m/s²</b>") }; },
