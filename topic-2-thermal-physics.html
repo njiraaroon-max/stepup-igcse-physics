@@ -1440,7 +1440,7 @@ function topic(T) {
      A scene can move (keep its camera still with kb: "s"): props = cut-out pictures [{ id, img, x (centre), w, top, air, wet }] in % of the picture, each seen through two
      windows (clip paths): "air" as it is, "wet" slightly faded as if under water; beats = [{ at (seconds), move: { id: top }, dur, hide: [ids] (fade those props out),
      patch (a picture laid over the scene: with mask = only where that CSS mask shows it, with wipe: y = running down from y % like poured water, with commit = it
-     becomes the scene's picture when it has arrived), fx: { drops, sparks, rings } }]; hold = seconds before the speaker may talk; sayImg = the picture that comes in
+     becomes the scene's picture when it has arrived), img (change the picture with no cut; jolt: 1 = with a shake), fx: { drops, sparks, rings } }]; hold = seconds before the speaker may talk; sayImg = the picture that comes in
      with the speaker's line (the stage jolts). */
   function storyBox(parent, sy, done, onward) {
     var n = sy.scenes.length, k = -1, far = 0, timers = [], now = null, pic = null, cam = 0, t0 = 0, props = {}, box = H("div", "sty", null, parent), stage = H("div", "sty-stage", null, box), la = H("div", "sty-im", null, stage), lb = H("div", "sty-im", null, stage), top = lb;
@@ -1504,6 +1504,7 @@ function topic(T) {
           /* arrived: the same picture goes underneath in one step, then the patches come off; nothing is seen to change */
           if (b.commit) later(function () { top.style.backgroundImage = d.style.backgroundImage; pr.innerHTML = ""; later(function () { pt.innerHTML = ""; }, 400); }, dur * 1000 + 150);
         }
+        if (b.img) { swap(b.img); if (b.jolt) { stage.classList.remove("jolt"); void stage.offsetWidth; stage.classList.add("jolt"); } }   /* the picture changes with no cut, jolt = with a shake */
         if (b.fx) extras(b.fx);
       }, b.at * 1000); });
       /* two pictures in one scene: everything about the first is heard in full before the picture changes */

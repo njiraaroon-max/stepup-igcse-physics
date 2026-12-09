@@ -1440,7 +1440,7 @@ function topic(T) {
      A scene can move (keep its camera still with kb: "s"): props = cut-out pictures [{ id, img, x (centre), w, top, air, wet }] in % of the picture, each seen through two
      windows (clip paths): "air" as it is, "wet" slightly faded as if under water; beats = [{ at (seconds), move: { id: top }, dur, hide: [ids] (fade those props out),
      patch (a picture laid over the scene: with mask = only where that CSS mask shows it, with wipe: y = running down from y % like poured water, with commit = it
-     becomes the scene's picture when it has arrived), fx: { drops, sparks, rings } }]; hold = seconds before the speaker may talk; sayImg = the picture that comes in
+     becomes the scene's picture when it has arrived), img (change the picture with no cut; jolt: 1 = with a shake), fx: { drops, sparks, rings } }]; hold = seconds before the speaker may talk; sayImg = the picture that comes in
      with the speaker's line (the stage jolts). */
   function storyBox(parent, sy, done, onward) {
     var n = sy.scenes.length, k = -1, far = 0, timers = [], now = null, pic = null, cam = 0, t0 = 0, props = {}, box = H("div", "sty", null, parent), stage = H("div", "sty-stage", null, box), la = H("div", "sty-im", null, stage), lb = H("div", "sty-im", null, stage), top = lb;
@@ -1504,6 +1504,7 @@ function topic(T) {
           /* arrived: the same picture goes underneath in one step, then the patches come off; nothing is seen to change */
           if (b.commit) later(function () { top.style.backgroundImage = d.style.backgroundImage; pr.innerHTML = ""; later(function () { pt.innerHTML = ""; }, 400); }, dur * 1000 + 150);
         }
+        if (b.img) { swap(b.img); if (b.jolt) { stage.classList.remove("jolt"); void stage.offsetWidth; stage.classList.add("jolt"); } }   /* the picture changes with no cut, jolt = with a shake */
         if (b.fx) extras(b.fx);
       }, b.at * 1000); });
       /* two pictures in one scene: everything about the first is heard in full before the picture changes */
@@ -3423,10 +3424,10 @@ PICS["1.04"] = { title: "Volume, mass and density", img: "l104", goal: "Is a cro
     { img: "s104d0", h: "The bath", t: "Still puzzled, he goes to the baths. The tub is full to the brim. As he gets in, water pours over the side. The more of him goes under, the more water comes out.", say: "A bath will help<br>me think.", at: [64, 3, "r"], to: [66, 27], snd: "v104d0", nar: "n104d0", kb: 1,
       then: { img: "s104d", after: 2800, say: "The water I push out takes up<br>the same space as I do!", at: [38, 8], to: [59.5, 36], snd: "v104d", nar: "n104d", drops: [[29, 60], [32, 66], [73, 60], [76, 66], [25, 70], [79, 70]] } },
     { img: "s104e", h: "Eureka!", t: "The story says he was so excited that he jumped out and ran home through the streets, still dripping wet, shouting “Eureka!” That is Greek for “I have found it!”", say: "EUREKA!", shout: 1, at: [36, 1.5], to: [55.5, 22], snd: "v104e", nar: "n104e", first: "say", drops: [[47, 50], [61, 48], [52, 60], [58, 62]], kb: 2 },
-    /* the last scene moves: both things hang over full bowls; the gold goes in first (a trickle), then the crown (a flood); the king only stares until he understands.
+    /* the last scene moves: both things hang over full bowls; the gold goes in first (a trickle), then the crown (a flood); the king only stares until the crown's water runs over, and is shocked from that moment (the teacher's choice), before he speaks.
        Times are scene seconds: the narrator starts at 0.5 s and the sentences of n104f start at 0.06, 5.97, 7.92, 9.82 and 11.78 s (gen_voice.py prints them). */
     { img: "s104fa", h: "The test", t: "First he lowers a lump of pure gold, with the same mass as the crown, into a bowl full of water. A little water spills. Then he lowers the crown. Much more water spills! Same mass, but a bigger volume: the crown is not pure gold.",
-      kb: "s", hold: 13.5, sayImg: "s104f", say: "He cheated me!", at: [29, 3], to: [29.5, 20], snd: "v104f", nar: "n104f",
+      kb: "s", hold: 14.5, say: "He cheated me!", at: [29, 3], to: [29.5, 20], snd: "v104f", nar: "n104f",
       props: [{ id: "g", img: "s104fg", x: 38.2, w: 5.9, top: 9.7, air: "inset(40.6% 0 43% 0)", wet: "inset(57% 0 0 0)" },
               { id: "c", img: "s104fc", x: 72.1, w: 13.9, top: 3.7, air: "inset(42.3% 0 43% 0)", wet: "inset(57% 0 0 0)" }],
       beats: [{ at: 1.6, move: { g: 32.7 }, dur: 3.4 },
@@ -3436,7 +3437,8 @@ PICS["1.04"] = { title: "Volume, mass and density", img: "l104", goal: "Is a cro
               { at: 8.6, move: { c: 22.1 }, dur: 1.9 },
               { at: 8.9, fx: { rings: [[72.3, 57.4]], drops: [[46.3, 63]], sparks: [[38.3, 67]] } },
               { at: 9.5, fx: { drops: [[46.3, 63], [60.3, 60], [84.2, 60], [63, 63], [81.5, 63]], sparks: [[38.3, 67]] } },
-              { at: 10.3, patch: "s104fb", wipe: 56, dur: 1.3, commit: 1, hide: ["c"], fx: { drops: [[46.3, 63], [59.5, 66], [85.3, 66], [62, 73], [83, 73], [66, 76], [79, 76]], sparks: [[38.3, 67], [72.2, 66]] } }] }] } } };
+              { at: 10.3, patch: "s104fb", wipe: 56, dur: 1.3, commit: 1, hide: ["c"], fx: { drops: [[46.3, 63], [59.5, 66], [85.3, 66], [62, 73], [83, 73], [66, 76], [79, 76]], sparks: [[38.3, 67], [72.2, 66]] } },
+              { at: 12.3, img: "s104f", jolt: 1 }] }] } } };
 
 PICS["1.1v"] = { title: "Scalars and vectors", goal: "Some quantities need a direction as well as a size. Two forces at an angle do not simply add.", cards: [old11[4], old11[5]] };
 })();
