@@ -615,7 +615,16 @@ ol.plan-ls b small{display:block;font-size:12.5px;font-weight:650;color:var(--mu
 ul.recap{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px;max-width:860px}
 ul.recap.short{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 ul.recap li{position:relative;background:#fff;border:1px solid var(--line);border-radius:15px;padding:10px 15px 10px 46px;font-size:16px;line-height:1.45}
-ul.recap li::before{content:"✓";position:absolute;left:13px;top:10px;width:23px;height:23px;border-radius:50%;background:var(--oc,var(--ok));color:#fff;font-weight:800;font-size:12.5px;display:grid;place-items:center}
+ul.recap li{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
+ul.recap li::before{content:"";position:absolute;left:12px;top:9px;width:25px;height:25px;box-sizing:border-box;border-radius:50%;border:2.5px solid #b9b7a8;background:#fff;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;transition:background .15s,border-color .15s,transform .15s}
+ul.recap li:hover::before{border-color:var(--oc,var(--ok))}
+ul.recap li:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+ul.recap li.on{border-color:var(--oc,var(--ok));background:#fbfdfb}
+ul.recap li.on::before{content:"✓";background:var(--oc,var(--ok));border-color:var(--oc,var(--ok));animation:tickPop .28s ease}
+@keyframes tickPop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.recap-n{margin:-8px 0 18px;font-size:14.5px;color:#565a50;max-width:860px}
+.recap-n.all{color:var(--oc,var(--ok))}
+@media (prefers-reduced-motion:reduce){ul.recap li.on::before{animation:none}}
 .go-prac{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;background:var(--night);color:#fff;border-radius:22px;padding:18px 22px;max-width:860px}
 .go-prac>div{flex:1;min-width:200px}
 .go-prac b{display:block;font-size:21px;font-weight:800;letter-spacing:-.01em}
@@ -1596,15 +1605,24 @@ function topic(T) {
         head(eye, P.parts[q.part]);
         var a1 = H("section", "blk act" + (P.parts[q.part] === q.sim.title ? " same" : ""), null, body); a1.setAttribute("data-i", cur); H("h3", "blk-h", "<i>▶</i>Try it", a1); host = a1; simCard(sub, q.sim); host = main;
       } else {
-        head("Theory finished", "Summary"); H("p", "st-say", "Check that every line makes sense. If one does not, use the numbers above to go back to that part.", body);
-        var ul = H("ul", "recap" + (bk.recap ? "" : " short"), null, body); (bk.recap || (bk.cards || []).map(function (cd) { return "<b>" + cd.h + "</b>"; })).forEach(function (t) { H("li", null, t, ul); });
+        /* the learner ticks the lines: a line is ticked only when they say it makes sense (the teacher's idea, 2026-12-09). Ticks are kept; nothing is locked. */
+        head("Theory finished", "Summary"); H("p", "st-say", "Tick each line when it makes sense to you. If one does not, use the numbers above to go back to that part.", body);
+        var lines = bk.recap || (bk.cards || []).map(function (cd) { return "<b>" + cd.h + "</b>"; }), ul = H("ul", "recap" + (bk.recap ? "" : " short"), null, body), tally = H("p", "recap-n", "", body);
+        tally.setAttribute("aria-live", "polite"); st.rc = st.rc || {};
+        var count = function () { var n = lines.filter(function (_, j) { return st.rc[j]; }).length; tally.className = "recap-n" + (n === lines.length ? " all" : ""); tally.innerHTML = n === lines.length ? "<b>All " + n + " ticked.</b> You are ready to practise." : "<b>" + n + " of " + lines.length + "</b> ticked"; return n; };
+        lines.forEach(function (t, j) {
+          var li = H("li", st.rc[j] ? "on" : "", t, ul); li.tabIndex = 0; li.setAttribute("role", "checkbox"); li.setAttribute("aria-checked", st.rc[j] ? "true" : "false");
+          var flip = function () { if (st.rc[j]) delete st.rc[j]; else st.rc[j] = 1; li.classList.toggle("on", !!st.rc[j]); li.setAttribute("aria-checked", st.rc[j] ? "true" : "false"); LS.set("learn", learn); var all = count() === lines.length; drawNext(all && !!st.rc[j]); };
+          li.onclick = flip; li.onkeydown = function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } };
+        });
+        count();
         var gp = H("div", "go-prac", "<div><b>Now use it</b><span>" + (sub.quick.length ? sub.quick.length + " warm-up questions with fresh numbers" + (hasExam ? ", then real exam questions." : ".") : PUB ? "Exam questions come in class with your teacher." : "Real exam questions from 2016 to 2026.") + "</span></div>", body), gb = H("a", "btn pri", "Practice ▶", gp); gb.href = "#" + sub.id + "/practice";
       }
       var ft = H("div", "step-foot", null, leaf), pv = H("a", "btn", cur ? "◀ Back" : exitName, ft), sd = H("div", "sd", null, ft), nx = H("a", "btn pri", "", ft), asks = q.ask || [];
       pv.href = cur ? url(cur - 1) : exit; nx.href = cur === ir ? "#" + sub.id + "/practice" : url(cur + 1);
       for (var i = 0; i <= ir; i++) { var d = H("a", i === cur ? "on" : st.pg[i] ? "seen" : "", "", sd); d.href = url(i); d.title = P[i].t === "sim" ? "Try it: " + P[i].name : P[i].name; d.setAttribute("aria-label", "Page " + (i + 1) + ": " + d.title); }
       H("small", null, "Page " + (cur + 1) + " of " + (ir + 1), sd);
-      function drawNext(pulse) { var left = asks.some(function (_, j) { return !(st.ak[cur] && st.ak[cur][j]); }) || (q.list || []).some(function (cd) { return cd.fill && !st.fl["c" + bk.cards.indexOf(cd)]; }) || (q.t === "story" && !st.fl["s" + q.key]); nx.className = "btn" + (left ? " wait" : " pri") + (pulse && !left ? " go" : ""); nx.innerHTML = cur === ir ? "Practice ▶" : cur === 0 ? "Start ▶" : "Next ▶"; nx.title = left ? (q.t === "story" ? "Watch the story to the end first, or go on and come back to it" : "Answer first, or go on and come back to it") : ""; }
+      function drawNext(pulse) { var left = asks.some(function (_, j) { return !(st.ak[cur] && st.ak[cur][j]); }) || (q.list || []).some(function (cd) { return cd.fill && !st.fl["c" + bk.cards.indexOf(cd)]; }) || (q.t === "story" && !st.fl["s" + q.key]) || (q.t === "recap" && lines.some(function (_, j) { return !st.rc[j]; })); nx.className = "btn" + (left ? " wait" : " pri") + (pulse && !left ? " go" : ""); nx.innerHTML = cur === ir ? "Practice ▶" : cur === 0 ? "Start ▶" : "Next ▶"; nx.title = left ? (q.t === "story" ? "Watch the story to the end first, or go on and come back to it" : q.t === "recap" ? "Tick every line first, or go on and come back to it" : "Answer first, or go on and come back to it") : ""; }
       asks.forEach(function (a, j) { askBox(body, sub, cur, j, a, asks.length, function () { drawNext(true); drawPath(); }); });
       drawNext(false);
       keyNav = function (e) { if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (e.target.closest && e.target.closest(".simgrid"))) return; if (e.key === "ArrowRight") { if (sty && sty.next()) return; if (cur < ir) go(url(cur + 1).slice(1)); } else if (e.key === "ArrowLeft") { if (sty && sty.prev()) return; if (cur > 0) go(url(cur - 1).slice(1)); } };
