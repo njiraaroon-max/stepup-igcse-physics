@@ -704,32 +704,44 @@ table.fs{width:100%;border-collapse:collapse}
 
 /* ---------- a story told in scenes ---------- */
 .sty{max-width:1010px;margin:0 auto;background:#fff;border:1.5px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 3px 0 var(--line)}
-.sty-stage{position:relative;aspect-ratio:3/2;overflow:hidden;background:var(--night)}
-.sty-im{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease;will-change:transform,opacity}
+.sty-stage{position:relative;aspect-ratio:3/2;overflow:hidden;background:var(--night);container-type:inline-size}
+.sty-im{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease;will-change:transform,opacity;transform-origin:50% 0}
 .sty-im.on{opacity:1}
-.sty-im.kb0{animation:kb0 14s ease-out forwards}
-.sty-im.kb1{animation:kb1 14s ease-out forwards}
-.sty-im.kb2{animation:kb2 14s ease-out forwards}
-.sty-im.kb3{animation:kb3 14s ease-out forwards}
-.sty-im.kb4{animation:kb4 9s ease-out forwards}
-@keyframes kb0{from{transform:scale(1.14) translate(2%,1.5%)}to{transform:scale(1.02)}}
-@keyframes kb1{from{transform:scale(1.02)}to{transform:scale(1.13) translate(-1.5%,1%)}}
+.sty-im.kb0,.sty-fx.kb0{animation:kb0 14s ease-out forwards}
+.sty-im.kb1,.sty-fx.kb1{animation:kb1 14s ease-out forwards}
+.sty-im.kb2,.sty-fx.kb2{animation:kb2 14s ease-out forwards}
+.sty-im.kb3,.sty-fx.kb3{animation:kb3 14s ease-out forwards}
+.sty-im.kb4,.sty-fx.kb4{animation:kb4 9s ease-out forwards}
+@keyframes kb0{from{transform:scale(1.14) translate(1.5%,0)}to{transform:scale(1.02)}}
+@keyframes kb1{from{transform:scale(1.02)}to{transform:scale(1.13) translate(-1.5%,0)}}
 @keyframes kb2{from{transform:scale(1.12) translate(-3%,0)}to{transform:scale(1.12) translate(3%,0)}}
-@keyframes kb3{from{transform:scale(1.02)}to{transform:scale(1.14) translate(2%,-1.5%)}}
+@keyframes kb3{from{transform:scale(1.02)}to{transform:scale(1.14) translate(1.5%,0)}}
 @keyframes kb4{0%{transform:scale(1.04)}6%{transform:scale(1.04) translate(.5%,-.6%)}12%{transform:scale(1.04) translate(-.5%,.5%)}18%{transform:scale(1.04) translate(.3%,.3%)}24%{transform:scale(1.04)}100%{transform:scale(1.1)}}
 .sty-n{position:absolute;left:14px;bottom:12px;background:rgba(30,35,29,.84);color:var(--sun);font-weight:800;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;padding:6px 12px;border-radius:99px}
 .sty-n:empty{display:none}
-.sty-say{position:absolute;max-width:44%;width:max-content;transform:translate(-50%,-100%) scale(.2);transform-origin:50% 100%;opacity:0;background:#fff;color:var(--night);border:2.5px solid var(--night);border-radius:22px;padding:9px 15px;font-weight:800;font-size:clamp(12px,2vw,17px);line-height:1.3;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.18);pointer-events:none}
-.sty-say::after{content:"";position:absolute;left:50%;bottom:-10px;width:15px;height:15px;background:inherit;border-right:2.5px solid var(--night);border-bottom:2.5px solid var(--night);transform:translateX(-50%) rotate(45deg)}
-.sty-say.tl{transform:translate(-22%,-100%) scale(.2);transform-origin:22% 100%}.sty-say.tl::after{left:22%}
-.sty-say.tr{transform:translate(-78%,-100%) scale(.2);transform-origin:78% 100%}.sty-say.tr::after{left:78%}
-.sty-say.on{opacity:1;transform:translate(-50%,-100%) scale(1);transition:transform .45s cubic-bezier(.3,1.55,.5,1),opacity .2s}
-.sty-say.tl.on{transform:translate(-22%,-100%) scale(1)}.sty-say.tr.on{transform:translate(-78%,-100%) scale(1)}
-.sty-say.think{border-radius:30px;border-style:dashed;font-style:italic}
-.sty-say.think::after{width:11px;height:11px;border:2.5px dashed var(--night);border-radius:50%;bottom:-17px;transform:translateX(-50%)}
-.sty-say.shout{font-size:clamp(22px,5vw,44px);letter-spacing:.05em;background:var(--sun);padding:8px 22px;animation:shout .55s ease-in-out .5s 4}
+.sty-again{position:absolute;left:14px;bottom:12px;display:none;border:0;background:rgba(30,35,29,.88);color:var(--sun);font:inherit;font-weight:800;font-size:14px;padding:8px 15px;border-radius:99px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sty-again.on{display:block}
+.sty-say{position:absolute;width:max-content;white-space:nowrap;transform:scale(.2);opacity:0;background:#fff;color:var(--night);border:2.5px solid var(--night);border-radius:1.25em;padding:.45em .85em;font-weight:800;font-size:clamp(12px,2vw,17px);font-size:clamp(8px,2.6cqw,21px);line-height:1.3;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.18);pointer-events:none;-webkit-tap-highlight-color:transparent}
+.sty-say>span{position:relative;display:block}
+.sty-say svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.sty-say svg path,.sty-say svg circle{fill:#fff;stroke:var(--night);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.sty-say svg circle{stroke-width:2}
+.sty-say.on{opacity:1;transform:scale(1);transition:transform .45s cubic-bezier(.3,1.55,.5,1),opacity .2s;pointer-events:auto;cursor:pointer}
+.sty-say.think{border-radius:1.7em;border-style:dashed;font-style:italic}
+.sty-say.shout{font-size:clamp(22px,5vw,44px);font-size:clamp(16px,6cqw,48px);letter-spacing:.05em;background:var(--sun);padding:.14em .5em;animation:shout .55s ease-in-out .5s 4}
+.sty-say.shout svg path{fill:var(--sun)}
+.sty-say.talk{box-shadow:0 0 0 3.5px var(--sun),0 5px 0 3.5px rgba(0,0,0,.2)}
+.sty-cap{position:relative}.sty-cap.v small,.sty-cap.v b{padding-right:50px}
+.sty-snd{position:absolute;right:14px;top:12px;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(30,35,29,.84);color:var(--sun);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sty-snd svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sty-snd svg .b{fill:currentColor}
+.sty-snd.off{color:#c9c6b8}
+.sty-cap.talk .sty-snd{box-shadow:0 0 0 4px rgba(242,193,46,.65)}
+.sty-cap.v .sty-capt{cursor:pointer}
+.sty-snd.need{animation:need 1.1s ease-in-out infinite}
+@keyframes need{0%,100%{box-shadow:0 0 0 0 rgba(242,193,46,.75)}60%{box-shadow:0 0 0 11px rgba(242,193,46,0)}}
 @keyframes shout{0%,100%{rotate:0deg}25%{rotate:-4deg}75%{rotate:4deg}}
-.sty-fx{position:absolute;inset:0;pointer-events:none}
+.sty-fx{position:absolute;inset:0;pointer-events:none;transform-origin:50% 0}
 .sty-fx i{position:absolute;display:block}
 .sty-fx i.sp{width:3.2%;aspect-ratio:1;margin:-1.6% 0 0 -1.6%;background:#fffbe0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:tw 1.5s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffe680)}
 @keyframes tw{0%,100%{transform:scale(.15) rotate(0deg);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
@@ -746,8 +758,8 @@ table.fs{width:100%;border-collapse:collapse}
 .sty-dots button.seen{background:#b9b49f}
 .sty-dots button.on{background:var(--sun-deep);width:24px;border-radius:9px}
 @media (min-width:900px){.sty{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-rows:1fr auto}.sty-stage{grid-row:1 / 3}.sty-cap{padding:18px 20px 4px}.sty-cap p{min-height:0}.sty-ctl{flex-wrap:wrap;padding:8px 16px 16px}.sty-dots{order:3;flex-basis:100%;justify-content:center;margin-top:4px}}
-@media (max-width:640px){.sty-cap b{font-size:19px}.sty-cap p{font-size:15.5px;min-height:6em}.sty-say{max-width:58%}.sty-ctl .btn.sm{padding:8px 12px;font-size:14px}.fpop-b{padding:18px 16px 16px}.fs svg{width:76px;height:58px}.fs td.f{font-size:17px}}
-@media (prefers-reduced-motion:reduce){.sty-im{animation:none!important;transition:none}.sty-fx i,.sty-say.shout{animation:none!important}.sty-fx i.sp{transform:none;opacity:.9}}
+@media (max-width:640px){.sty-cap b{font-size:19px}.sty-cap p{font-size:15.5px;min-height:6em}.sty-ctl .btn.sm{padding:8px 12px;font-size:14px}.fpop-b{padding:18px 16px 16px}.fs svg{width:76px;height:58px}.fs td.f{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.sty-im,.sty-fx{animation:none!important}.sty-im{transition:none}.sty-fx i,.sty-say.shout,.sty-snd.need{animation:none!important}.sty-fx i.sp{transform:none;opacity:.9}}
 
 /* a small label in front of a definition: whose words these are */
 .pic figcaption em.tagd,.st-say em.tagd{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.07em;background:var(--night);color:var(--sun);padding:2px 7px 2px;border-radius:6px;margin-right:7px;vertical-align:1.500px;white-space:nowrap}
@@ -820,6 +832,9 @@ window.IGCSE_SYLLABUS=[{"id":"1","title":"Motion, Forces and Energy","subtopics"
 <script src="database/ms-parts.js"></script>
 <script>
 window.IGCSE_IMG={};
+</script>
+<script>
+window.IGCSE_SND={};
 </script>
 <script>
 /* IGCSE Physics 0625 — shared lesson framework.
@@ -1379,26 +1394,95 @@ function topic(T) {
     var fc = H("figcaption", null, "<b>" + (cd.s ? '<span class="S">S</span>' : "") + cd.h + "</b><span>" + cd.t + "</span>", f);
     if (ask) typeIn(H("div", "pic-fill" + (was ? " ok" : ""), null, fc), cd.fill, was, function () { sv.innerHTML = ""; cd.draw(sv, true); fl.win(cd); });
   }
-  /* a story told in scenes: a cartoon picture that drifts, a speech bubble that pops up, a caption underneath */
-  function storyBox(parent, sy, done) {
-    var n = sy.scenes.length, k = -1, far = 0, timers = [], box = H("div", "sty", null, parent), stage = H("div", "sty-stage", null, box), la = H("div", "sty-im", null, stage), lb = H("div", "sty-im", null, stage), top = lb;
-    var fx = H("div", "sty-fx", null, stage), tag = H("div", "sty-n", "", stage), bub = H("div", "sty-say", "", stage), cap = H("div", "sty-cap", null, box), ctl = H("div", "sty-ctl", null, box);
-    var bk = H("button", "btn sm", "◀ Back", ctl), dots = H("div", "sty-dots", null, ctl), nx = H("button", "btn pri sm", "", ctl); bk.type = nx.type = "button"; cap.setAttribute("aria-live", "polite");
-    function show(key, kb) { var nl = top === la ? lb : la; nl.style.backgroundImage = IMG[key] ? "url(" + IMG[key] + ")" : ""; nl.className = "sty-im"; void nl.offsetWidth; nl.className = "sty-im on kb" + kb; top.classList.remove("on"); top = nl; }
+  /* story voices: one shared <audio> that the first tap or key press unlocks, because an iPad will not start sound from a timer otherwise */
+  var SND = window.IGCSE_SND || {}, voice = (function () {
+    var el = null, on = LS.get("voice", "on") !== "off", cb = null, wait = null, subs = [];
+    var QUIET = "data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+    function tell() { subs = subs.filter(function (f) { return f() !== false; }); }
+    function done(how) { var f = cb; cb = null; if (f) f(how); }
+    function elm() { if (!el) { el = new Audio(); el.preload = "auto"; el.addEventListener("ended", function () { done("end"); }); } return el; }
+    function stop() { cb = null; if (wait) { wait = null; tell(); } if (el && !el.paused) { try { el.pause(); } catch (e) { } } }
+    function play(key, f) {
+      stop(); if (!on || !SND[key]) { if (f) f("none"); return; }
+      var a = elm(), pr; cb = f || null; a.src = SND[key];
+      try { pr = a.play(); } catch (e) { pr = null; }
+      if (pr && pr.then) pr.then(function () { if (cb === f && f) f("play"); }, function (e) { if (e && e.name === "NotAllowedError" && cb === (f || null)) { wait = { key: key, f: f }; cb = null; tell(); if (f) f("blocked"); } });
+      else if (f) f("play");
+    }
+    function wake(e) {
+      if (!on) return; var t = e && e.target && e.target.closest ? e.target.closest("button,a,.sty-say") : null;
+      if (wait && !t) { var w = wait; wait = null; tell(); play(w.key, w.f); }
+      else if (!el) { var a = elm(); a.src = QUIET; try { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (x) { } }
+    }
+    document.addEventListener("pointerdown", wake, true); document.addEventListener("keydown", wake, true);
+    return { play: play, stop: stop, has: function (k) { return !!SND[k]; }, on: function () { return on; }, waiting: function () { return !!wait; },
+      resume: function () { if (!wait) return false; var w = wait; wait = null; tell(); play(w.key, w.f); return true; },
+      busy: function () { return !!cb; },
+      set: function (v) { on = !!v; LS.set("voice", on ? "on" : "off"); if (!on) { var f = cb; stop(); if (f) f("none"); } tell(); }, watch: function (f) { subs.push(f); } };
+  })();
+  IGCSE.voice = voice;
+  /* a story told in scenes: a cartoon picture that drifts, a speech bubble that pops up beside the speaker with its tail pointing at them, a caption underneath.
+     Scene: say (text, <br> for a new line), at [x, y] = the bubble's top left corner in % of the picture ([x, y, "r"] = top right corner), to [x, y] = where the tail ends,
+     snd = the speaker's voice, nar = the narrator reading the caption (heard first, unless first: "say"). */
+  function storyBox(parent, sy, done, onward) {
+    var n = sy.scenes.length, k = -1, far = 0, timers = [], now = null, pic = null, box = H("div", "sty", null, parent), stage = H("div", "sty-stage", null, box), la = H("div", "sty-im", null, stage), lb = H("div", "sty-im", null, stage), top = lb;
+    var fx = H("div", "sty-fx", null, stage), tag = H("div", "sty-n", "", stage), again = H("button", "sty-again", "↻ Start again", stage), bub = H("div", "sty-say", "", stage), capw = H("div", "sty-cap", null, box), ctl = H("div", "sty-ctl", null, box);
+    var bk = H("button", "btn sm", "◀ Back", ctl), dots = H("div", "sty-dots", null, ctl), nx = H("button", "btn pri sm", "", ctl); bk.type = nx.type = "button";
+    var spoken = sy.scenes.some(function (s) { return voice.has(s.snd) || voice.has(s.nar) || (s.then && (voice.has(s.then.snd) || voice.has(s.then.nar))); }), sb = spoken ? H("button", "sty-snd", "", capw) : null, cap = H("div", "sty-capt", null, capw); if (sb) capw.className = "sty-cap v";
+    cap.setAttribute("aria-live", "polite");
+    function later(f, ms) { timers.push(setTimeout(function () { if (box.isConnected) f(); }, ms)); }
+    function show(key, kb) { var nl = top === la ? lb : la; nl.style.backgroundImage = IMG[key] ? "url(" + IMG[key] + ")" : ""; nl.className = "sty-im"; fx.className = "sty-fx"; void nl.offsetWidth; nl.className = "sty-im on kb" + kb; fx.className = "sty-fx kb" + kb; top.classList.remove("on"); top = nl; }
+    /* the tail: drawn inside the bubble, from its nearest edge to the point "to" beside the speaker's mouth */
+    function tail() {
+      var old = bub.querySelector("svg"), s2 = now; if (old) bub.removeChild(old); if (!s2 || !s2.to) return;
+      var w = bub.offsetWidth, h = bub.offsetHeight, bw = (w - bub.clientWidth) / 2, em = parseFloat(getComputedStyle(bub).fontSize) || 16, tx = s2.to[0] / 100 * stage.clientWidth - bub.offsetLeft, ty = s2.to[1] / 100 * stage.clientHeight - bub.offsetTop;
+      var hw = em * (s2.shout ? 0.32 : 0.56), r = Math.min(em * 1.1, w / 2 - hw, h / 2), under = ty > h || ty < 0, bx, by, a, b, d = "", NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg");
+      function mid(v, lo, hi) { return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); }
+      if (under) { by = ty > h ? h - bw - 0.5 : bw + 0.5; bx = mid(tx + (w / 2 - tx) * 0.3, r + hw, w - r - hw); a = [bx - hw, by]; b = [bx + hw, by]; }
+      else { bx = tx > w ? w - bw - 0.5 : bw + 0.5; by = mid(ty + (h / 2 - ty) * 0.3, r * 0.5 + hw, h - r * 0.5 - hw); a = [bx, by - hw]; b = [bx, by + hw]; }
+      function f(v) { return (v - bw).toFixed(1); }
+      if (s2.think) { var ex = under ? bx : tx > w ? w : 0, ey = under ? (ty > h ? h : 0) : by; [[0.28, 0.4], [0.62, 0.29], [0.96, 0.19]].forEach(function (q) { var c = document.createElementNS(NS, "circle"); c.setAttribute("cx", f(ex + (tx - ex) * q[0])); c.setAttribute("cy", f(ey + (ty - ey) * q[0])); c.setAttribute("r", (em * q[1]).toFixed(1)); sv.appendChild(c); }); }
+      else { var p = document.createElementNS(NS, "path"); p.setAttribute("d", "M" + f(a[0]) + " " + f(a[1]) + "L" + f(tx) + " " + f(ty) + "L" + f(b[0]) + " " + f(b[1])); sv.appendChild(p); }
+      bub.appendChild(sv); bub.style.transformOrigin = tx.toFixed(0) + "px " + ty.toFixed(0) + "px";
+    }
+    function fin(f) { var d = false; return function (how) { if (how === "play" || d) return; d = true; f(how); }; }   /* once: when a voice has ended, or was never heard */
+    function narr(s2, then) { if (!s2.nar || !voice.has(s2.nar) || !voice.on()) { then("none"); return; } voice.play(s2.nar, function (how) { capw.classList.toggle("talk", how === "play"); then(how); }); }
+    /* one picture: the narrator reads, then the speaker talks (or the other way round), then next() */
+    function part(s2, lead, next) {
+      var a = function (f) { narr(s2, f); }, b = function (f) { if (s2.say) say(s2, f); else f("none"); }, sayFirst = s2.first === "say", one = sayFirst ? b : a, two = sayFirst ? a : b; pic = s2;
+      later(function () { one(fin(function (h1) { later(function () { two(fin(function (h2) { if (next) next(h1, h2); })); }, h1 === "end" ? 350 : sayFirst ? 1500 : 400); })); }, lead);
+    }
+    function speak(s2, then) { if (!voice.has(s2.snd)) { if (then) then("none"); return; } voice.play(s2.snd, function (how) { bub.classList.toggle("talk", how === "play"); if (then) then(how); }); }
+    function say(s2, then) {
+      if (!s2.say) return; now = s2; bub.className = "sty-say" + (s2.shout ? " shout" : "") + (s2.think ? " think" : ""); bub.innerHTML = "<span>" + s2.say + "</span>";
+      bub.style.top = s2.at[1] + "%"; if (s2.at[2] === "r") { bub.style.left = "auto"; bub.style.right = (100 - s2.at[0]) + "%"; } else { bub.style.right = "auto"; bub.style.left = s2.at[0] + "%"; }
+      tail(); void bub.offsetWidth; bub.classList.add("on"); speak(s2, then);
+    }
+    function hush() { voice.stop(); now = null; bub.className = "sty-say"; capw.classList.remove("talk"); }
     function go(i) {
-      timers.forEach(clearTimeout); timers = []; k = clamp(i, 0, n - 1); far = Math.max(far, k); var sc = sy.scenes[k];
-      show(sc.img, sc.kb == null ? k % 4 : sc.kb); fx.innerHTML = ""; bub.className = "sty-say"; bub.innerHTML = ""; tag.textContent = sc.when || "";
+      timers.forEach(clearTimeout); timers = []; hush(); k = clamp(i, 0, n - 1); far = Math.max(far, k); var sc = sy.scenes[k];
+      show(sc.img, sc.kb == null ? k % 4 : sc.kb); fx.innerHTML = ""; bub.innerHTML = ""; tag.textContent = sc.when || "";
       function extras(s2) { fx.innerHTML = ""; (s2.sparks || []).forEach(function (p, j) { var e = H("i", "sp", null, fx); e.style.left = p[0] + "%"; e.style.top = p[1] + "%"; e.style.animationDelay = (j * 0.37 % 1.5) + "s"; }); (s2.drops || []).forEach(function (p, j) { var e = H("i", "dr", null, fx); e.style.left = p[0] + "%"; e.style.top = p[1] + "%"; e.style.animationDelay = (j * 0.23 % 1.1) + "s"; }); }
-      function say(s2) { if (!s2.say) return; bub.innerHTML = s2.say; bub.style.left = s2.at[0] + "%"; bub.style.top = s2.at[1] + "%"; bub.className = "sty-say on" + (s2.shout ? " shout" : "") + (s2.think ? " think" : "") + (s2.tail ? " t" + s2.tail : ""); }
       extras(sc);
-      if (sc.then) { timers.push(setTimeout(function () { bub.className = "sty-say"; show(sc.then.img, 4); extras(sc.then); }, sc.then.after || 2200)); timers.push(setTimeout(function () { say(sc.then); }, (sc.then.after || 2200) + 1000)); if (sc.say) timers.push(setTimeout(function () { say(sc); }, 700)); }
-      else timers.push(setTimeout(function () { say(sc); }, 900));
+      /* two pictures in one scene: everything about the first is heard in full before the picture changes */
+      part(sc, 500, sc.then ? function (h1, h2) { later(function () { hush(); show(sc.then.img, 4); extras(sc.then); part(sc.then, 1000, null); }, h2 === "end" ? 600 : (sc.then.after || 2200) - 900); } : null);
       cap.innerHTML = "<small>Scene " + (k + 1) + " of " + n + "</small><b>" + sc.h + "</b><p>" + sc.t + "</p>";
       dots.innerHTML = ""; for (var j = 0; j < n; j++) (function (j) { var d = H("button", j === k ? "on" : j <= far ? "seen" : "", "", dots); d.type = "button"; d.setAttribute("aria-label", "Scene " + (j + 1)); d.onclick = function () { go(j); }; })(j);
-      bk.disabled = k === 0; nx.innerHTML = k === n - 1 ? "↻ Watch again" : "Next scene ▶"; box.setAttribute("data-k", k);
+      /* the last scene never loops: the main button goes on with the lesson, and starting again is its own button on the picture */
+      bk.disabled = k === 0; nx.innerHTML = k === n - 1 ? (onward ? "Continue ▶" : "The end") : "Next scene ▶"; nx.disabled = k === n - 1 && !onward; again.classList.toggle("on", k === n - 1); box.setAttribute("data-k", k);
       if (k === n - 1) done();
     }
-    nx.onclick = function () { go(k === n - 1 ? 0 : k + 1); }; bk.onclick = function () { go(k - 1); };
+    nx.onclick = function () { if (k < n - 1) go(k + 1); else if (onward) onward(); }; bk.onclick = function () { go(k - 1); }; again.type = "button"; again.onclick = function () { go(0); };
+    bub.onclick = function () { if (now && bub.classList.contains("on") && !voice.busy()) speak(now); };   /* tap the bubble to hear the line again */
+    cap.onclick = function () { if (pic && !voice.busy()) narr(pic, function () { }); };   /* tap the caption to hear the narrator again */
+    if (sb) {
+      sb.type = "button";
+      var face = function () { if (!box.isConnected) return false; var v = voice.on(); sb.className = "sty-snd" + (v ? "" : " off") + (voice.waiting() ? " need" : ""); sb.setAttribute("aria-label", v ? "Voices on. Tap to turn them off." : "Voices off. Tap to turn them on."); sb.title = v ? (voice.waiting() ? "Tap for sound" : "Voices on") : "Voices off";
+        sb.innerHTML = '<svg viewBox="0 0 24 24"><path class="b" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/>' + (v ? '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + "</svg>"; };
+      face(); voice.watch(face);
+      sb.onclick = function () { if (voice.resume()) return; voice.set(!voice.on()); if (voice.on() && !voice.busy()) { if (now && bub.classList.contains("on")) speak(now); else if (pic) narr(pic, function () { }); } };
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { if (now) tail(); }).observe(stage);
     go(0);
     return { next: function () { if (k < n - 1) { go(k + 1); return true; } return false; }, prev: function () { if (k > 0) { go(k - 1); return true; } return false; }, at: function () { return k; } };
   }
@@ -1464,7 +1548,7 @@ function topic(T) {
         if (q.pop) { var pb = H("button", "btn popb", '<svg viewBox="0 0 24 24" class="i"><path d="M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h3"/></svg>' + q.pop.label, body); pb.type = "button"; pb.onclick = function () { popUp(q.pop.title, typeof q.pop.html === "function" ? q.pop.html() : q.pop.html); }; }
       } else if (q.t === "story") {
         head(eye, q.name); if (q.say) H("p", "st-say", q.say, body);
-        sty = storyBox(body, q.story, function () { if (!st.fl["s" + q.key]) { st.fl["s" + q.key] = 1; LS.set("learn", learn); if (nx) drawNext(true); } });
+        sty = storyBox(body, q.story, function () { if (!st.fl["s" + q.key]) { st.fl["s" + q.key] = 1; LS.set("learn", learn); if (nx) drawNext(true); } }, cur < ir ? function () { go(url(cur + 1).slice(1)); } : null);
       } else if (q.t === "sim") {
         head(eye, P.parts[q.part]);
         var a1 = H("section", "blk act" + (P.parts[q.part] === q.sim.title ? " same" : ""), null, body); a1.setAttribute("data-i", cur); H("h3", "blk-h", "<i>▶</i>Try it", a1); host = a1; simCard(sub, q.sim); host = main;
@@ -1516,7 +1600,7 @@ function topic(T) {
   }
   function go(id) { if (!isData && location.hash.replace("#", "") !== id) { location.hash = id; return; } cur = id; route(); }
   document.addEventListener("click", function (e) { var a = e.target.closest ? e.target.closest('a[href^="#"]') : null; if (!a) return; e.preventDefault(); go(a.getAttribute("href").slice(1)); });
-  window.addEventListener("hashchange", function () { cur = location.hash.replace("#", ""); route(); });
+  window.addEventListener("hashchange", function () { if (IGCSE.voice) IGCSE.voice.stop(); cur = location.hash.replace("#", ""); route(); });
   if (isData) { Array.prototype.forEach.call(top.querySelectorAll("a:not(.home), .tlinks"), function (e) { e.style.display = "none"; });
     H("span", "mute", "Preview: open the file in a web browser for past-paper questions and links between pages", top).style.fontSize = "13px"; }
   if (!QB.topics.length) { H("p", "card", "Could not load the syllabus data. Keep this page next to the <code>database</code> folder.", main); return; }
