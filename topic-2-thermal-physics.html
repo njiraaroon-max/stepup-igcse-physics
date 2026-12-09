@@ -907,6 +907,32 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .ctl.ud{flex-basis:100%;width:100%}
 .ud-t small{font-weight:600;color:var(--mute)}
 @media (max-width:640px){.ud-t{border-spacing:4px;font-size:13px}.ud-t input{width:58px;padding:7px 4px}.ud-t th{padding:3px 4px}.ud-t small{display:block}}
+/* 1.2 skydivers in 3D (topic1-sky3d.js) */
+.stage.has3d{position:relative}
+.sky3d{position:absolute;left:0;top:0;width:55.5556%;height:100%;overflow:hidden;background:#9cc3e8;font-size:12px;color:#0b2545;-webkit-user-select:none;user-select:none}
+.sky3d.big{position:fixed;inset:0;width:100%;height:100%;z-index:60}
+.sky3d:fullscreen{width:100%;height:100%}
+.sky3d:-webkit-full-screen{width:100%;height:100%}
+.sky3d-cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.s3-hud{position:absolute;left:10px;top:10px;display:grid;gap:6px;pointer-events:none}
+.s3-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.9);border-radius:10px;padding:5px 10px 5px 6px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.s3-row b,.s3-tag b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;color:#fff;font-weight:800}
+.s3-row span{display:grid;line-height:1.15}.s3-row big{font-size:16px;font-weight:800}.s3-row small{font-size:11px;opacity:.75}
+.s3-alt{justify-self:start;background:rgba(11,37,69,.72);color:#fff;border-radius:8px;padding:4px 9px;font-size:11px}.s3-alt b{font-size:12px}
+.s3-tools{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.s3-b{font:inherit;font-weight:700;font-size:12px;border:0;border-radius:9px;padding:6px 9px;background:rgba(255,255,255,.88);color:#0b2545;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.s3-b.on{background:#0b2545;color:#fff}
+.s3-tag,.s3-lab{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font-weight:700;will-change:transform}
+.s3-tag{margin:-11px 0 0 0;display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.86);border-radius:9px;padding:2px 8px 2px 3px;font-size:12px}
+.s3-tag b{width:18px;height:18px;font-size:11px;border-radius:6px}
+.s3-lab{margin:-9px 0 0 10px;font-size:11.5px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.s3-lab.w{color:#1e3a8a}.s3-lab.d{color:#d5261c}.s3-lab.r{color:#0b7a43}
+.s3-hint{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);background:rgba(11,37,69,.6);color:#fff;border-radius:20px;padding:4px 12px;font-size:11px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.s3-hint.gone{opacity:0}
+.s3-cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:10px;padding:5px 12px;font-weight:700;font-size:13px;pointer-events:none;max-width:92%;text-align:center}
+.s3-no{position:absolute;inset:0;display:grid;align-content:center;text-align:center;padding:12px}.s3-no img{width:100%;border-radius:12px}
+.s3-k{font-weight:800;display:inline-block;width:16px}
+.stage.has3d.narrow{display:flex;flex-direction:column}.stage.has3d.narrow .sky3d{position:relative;width:100%;height:auto;aspect-ratio:4/5;order:-1}.stage.has3d.narrow .sky3d.big{position:fixed;aspect-ratio:auto}.stage.has3d.narrow .sky3d{aspect-ratio:3/4}.stage.has3d.narrow .s3-row{padding:3px 8px 3px 4px}.stage.has3d.narrow .s3-row big{font-size:13px}.stage.has3d.narrow .s3-row small{font-size:10px}.stage.has3d.narrow .s3-tools{top:auto;bottom:8px;right:8px}.stage.has3d.narrow .s3-cap{bottom:48px}.stage.has3d.narrow .s3-hint{bottom:82px}
 </style>
 </head>
 <body>
