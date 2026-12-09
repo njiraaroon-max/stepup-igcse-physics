@@ -4476,60 +4476,68 @@ function arrowHead(g, x1, y1, x2, y2, col, w) {   /* a plain arrow drawn into g,
 }
 
 /* ---------- 1.1 Scalar or vector? ---------- */
-SIM.vecsort = { id: "vecsort", title: "Scalar or vector?", vb: [720, 440], wide: true, short: "Drag each quantity into its crate. Ask yourself: does it need a direction?",
-  intro: "Thirteen quantities are on the shelf. Drag each one into the right crate: SCALAR if a size is enough, VECTOR if it also needs a direction.",
+SIM.vecsort = { id: "vecsort", title: "Scalar or vector?", vb: [720, 560], wide: true, short: "Thirty quantities from the whole course. Drag each one into its crate: does it need a direction?",
+  intro: "Thirty quantities from the whole IGCSE course are on the shelf. Drag each one into the right crate: SCALAR if a size is enough, VECTOR if it also needs a direction.",
   challenges: [
-    { t: "Put all 13 quantities into the right crates.", ok: function (s) { return s.sorted === 13; } },
-    { t: "Sort all 13 with no more than one mistake.", ok: function (s) { return s.sorted === 13 && s.slips <= 1; } }],
+    { t: "Put all 30 quantities into the right crates.", ok: function (s) { return s.sorted === s.n; } },
+    { t: "Sort all 30 with no more than two mistakes.", ok: function (s) { return s.sorted === s.n && s.slips <= 2; } }],
   mount: function (c) {
-    var svg = c.svg, st = { sorted: 0, slips: 0 }, G = ["scalar", "vector"], COL = ["#0f8f8a", "#7a4fc4"], TW = 150, TH = 40;
+    var svg = c.svg, VH = 560, G = ["scalar", "vector"], COL = ["#0f8f8a", "#7a4fc4"], TW = 104, TH = 32;
     var D = [["distance", 0, "Distance is how far, whichever way you go. No direction."], ["speed", 0, "Speed is how fast, with no direction. Speed in a given direction is velocity."],
       ["time", 0, "Time has no direction."], ["mass", 0, "Mass is the amount of matter. It has no direction (weight does)."], ["energy", 0, "Energy has no direction."], ["temperature", 0, "20 °C has no direction."],
+      ["pressure", 0, "Pressure is force per unit area. In a liquid or gas it pushes equally in all directions, so it has no single direction."], ["heat", 0, "Heat is thermal energy moving from hot to cold. It is an amount of energy: no direction."],
+      ["work done", 0, "Work done is energy transferred, so it has no direction."], ["power", 0, "Power is energy transferred per second: no direction."], ["density", 0, "Density is mass per unit volume: no direction."],
+      ["volume", 0, "Volume is the space something takes up: no direction."], ["frequency", 0, "Frequency is the number of waves per second: no direction."], ["wavelength", 0, "Wavelength is the length of one wave, crest to crest: a size only."],
+      ["potential|difference", 0, "A potential difference in volts is energy per unit charge: no direction."], ["resistance", 0, "Resistance in ohms has no direction."],
+      ["charge", 0, "Charge can be positive or negative, but a sign is not a direction. Charge is a scalar."], ["half-life", 0, "A half-life is a time, so it has no direction."],
       ["force", 1, "A force always pushes or pulls one way."], ["weight", 1, "Weight is a force, so it has a direction: down, towards the Earth."], ["velocity", 1, "Velocity is speed in a given direction."],
       ["acceleration", 1, "Acceleration has a direction: speeding up, slowing down or turning."], ["momentum", 1, "Momentum is mass × velocity, so it has the direction of the velocity."],
+      ["displacement", 1, "Displacement is the distance from the start in a straight line, in a given direction."], ["impulse", 1, "Impulse is force × time, so it has the direction of the force."],
+      ["friction", 1, "Friction is a force. It acts against the motion."], ["air resistance", 1, "Air resistance is a force. It acts against the motion through the air."], ["tension", 1, "Tension is a pulling force along a rope or string."],
       ["electric field|strength", 1, "It is the force on each unit of charge, so it has a direction."], ["gravitational|field strength", 1, "It is the force on each kilogram: 9.8 N/kg, pointing down."]];
-    var seed = [8, 3, 11, 0, 6, 12, 2, 9, 5, 1, 10, 4, 7];
-    A.defs(svg); A.lab(svg, 720, 440, 158);
-    S("rect", { x: 14, y: 148, width: 692, height: 10, rx: 3, fill: "url(#aWood)", stroke: "#6e4722" }, svg);
-    var crates = G.map(function (g, i) { var x = 24 + i * 344, y = 192, w = 328, h = 236, e = S("g", { style: "cursor:pointer" }, svg);
+    var N = D.length, st = { sorted: 0, slips: 0, n: N };
+    A.defs(svg); A.lab(svg, 720, VH, 222);
+    S("rect", { x: 14, y: 212, width: 692, height: 10, rx: 3, fill: "url(#aWood)", stroke: "#6e4722" }, svg);
+    var crates = G.map(function (g, i) { var x = 12 + i * 352, y = 254, w = 344, h = 296, e = S("g", { style: "cursor:pointer" }, svg);
       S("rect", { x: x, y: y, width: w, height: h, rx: 8, fill: "url(#aWood)", stroke: "#6e4722", "stroke-width": 2 }, e); S("rect", { x: x + 8, y: y + 34, width: w - 16, height: h - 42, rx: 5, fill: "#5d3f1f", opacity: 0.55 }, e);
-      S("rect", { x: x + 44, y: y - 14, width: w - 88, height: 34, rx: 8, fill: COL[i], stroke: "#fff", "stroke-width": 2 }, e);
+      S("rect", { x: x + 52, y: y - 14, width: w - 104, height: 34, rx: 8, fill: COL[i], stroke: "#fff", "stroke-width": 2 }, e);
       S("text", { x: x + w / 2, y: y + 1, "text-anchor": "middle", class: "lbl", fill: "#fff", text: g.toUpperCase() }, e);
       S("text", { x: x + w / 2, y: y + 14, "text-anchor": "middle", class: "sm", fill: "#fff", style: "opacity:.95", text: i ? "size and direction" : "size only" }, e);
-      return { g: i, x: x, y: y, w: w, h: h, el: e, in: [] }; });
-    var tiles = D.map(function (d, i) { var k = seed.indexOf(i), row = k < 5 ? 0 : k < 9 ? 1 : 2, col = row ? (k - (row === 1 ? 5 : 9)) : k, per = row ? 4 : 5;
-      var hx = (720 - per * (TW + 8)) / 2 + col * (TW + 8) + TW / 2, hy = 26 + row * 44, e = S("g", { style: "cursor:grab;touch-action:none" }, svg), two = d[0].indexOf("|") > 0;
+      var tag = S("text", { x: x + w - 14, y: y + h - 10, "text-anchor": "end", class: "sm", fill: "#fff", style: "opacity:.9", text: "" }, e);
+      return { g: i, x: x, y: y, w: w, h: h, el: e, in: [], tag: tag }; });
+    var tiles = D.map(function (d, i) { var k = (i * 17) % N, row = Math.floor(k / 6), col = k % 6;   /* shuffled on the shelf, six to a row */
+      var hx = 360 - 2.5 * (TW + 8) + col * (TW + 8), hy = 26 + row * 38, e = S("g", { style: "cursor:grab;touch-action:none" }, svg), two = d[0].indexOf("|") > 0;
       S("rect", { x: -TW / 2, y: -TH / 2 + 3, width: TW, height: TH, rx: 7, fill: "#000", opacity: 0.18 }, e); var r = S("rect", { x: -TW / 2, y: -TH / 2, width: TW, height: TH, rx: 7, fill: "#fffdf4", stroke: "#b8a06a", "stroke-width": 1.5 }, e);
-      if (two) { var p = d[0].split("|"); S("text", { x: 0, y: -3, "text-anchor": "middle", class: "lbl", style: "font-size:13px", text: p[0] }, e); S("text", { x: 0, y: 13, "text-anchor": "middle", class: "lbl", style: "font-size:13px", text: p[1] }, e); }
-      else S("text", { x: 0, y: 6, "text-anchor": "middle", class: "lbl", style: "font-size:15px", text: d[0] }, e);
+      if (two) { var p = d[0].split("|"); S("text", { x: 0, y: -2.5, "text-anchor": "middle", class: "lbl", style: "font-size:11px", text: p[0] }, e); S("text", { x: 0, y: 10.5, "text-anchor": "middle", class: "lbl", style: "font-size:11px", text: p[1] }, e); }
+      else S("text", { x: 0, y: 5, "text-anchor": "middle", class: "lbl", style: "font-size:" + (d[0].length > 12 ? 12 : 13.5) + "px", text: d[0] }, e);
       var mk = S("g", {}, e);
       return { i: i, d: d, name: d[0].replace("|", " "), el: e, r: r, mk: mk, x: hx, y: hy, tx: hx, ty: hy, hx: hx, hy: hy, crate: -1, shake: 0 }; });
     var drag = null, sel = null, moved = false;
     function say(h) { c.out.innerHTML = h; }
-    function layout(cr) { cr.in.forEach(function (t, k) { t.tx = cr.x + 4 + 80 + (k % 2) * 160; t.ty = cr.y + 60 + Math.floor(k / 2) * 46; }); }
+    function layout(cr) { cr.in.forEach(function (t, k) { t.tx = cr.x + 10 + TW / 2 + (k % 3) * (TW + 8); t.ty = cr.y + 56 + Math.floor(k / 3) * 38; }); cr.tag.textContent = cr.in.length ? cr.in.length + (cr.g ? " vectors" : " scalars") : ""; }
     function place(t, gi) {
       if (t.crate >= 0) return false;
       if (t.d[1] !== gi) { t.tx = t.hx; t.ty = t.hy; t.shake = 1; st.slips++; say("Not quite. <b>" + t.name + "</b> is a <b>" + G[t.d[1]] + "</b>: " + t.d[2]); c.changed(); return false; }
       t.crate = gi; crates[gi].in.push(t); st.sorted++; t.r.setAttribute("stroke", COL[gi]); t.r.setAttribute("stroke-width", 2.5); t.el.style.cursor = "default";
-      if (gi) arrowHead(t.mk, TW / 2 - 28, 9, TW / 2 - 8, 9, COL[1], 2.5);
+      if (gi) arrowHead(t.mk, TW / 2 - 20, TH / 2 - 5, TW / 2 - 5, TH / 2 - 5, COL[1], 2);
       layout(crates[gi]);
-      say("Yes. <b>" + t.name + "</b> is a " + G[gi] + ". " + t.d[2] + (st.sorted < 13 ? " " + (13 - st.sorted) + " to go." : " <b>All 13 sorted" + (st.slips ? ", with " + st.slips + " mistake" + (st.slips > 1 ? "s" : "") : ", with no mistakes") + ".</b> Every vector here has a direction you could draw as an arrow."));
+      say("Yes. <b>" + t.name + "</b> is a " + G[gi] + ". " + t.d[2] + (st.sorted < N ? " " + (N - st.sorted) + " to go." : " <b>All " + N + " sorted" + (st.slips ? ", with " + st.slips + " mistake" + (st.slips > 1 ? "s" : "") : ", with no mistakes") + ".</b> Every vector here has a direction you could draw as an arrow."));
       c.changed(); return true;
     }
     function crateAt(p) { return crates.filter(function (q) { return p.x > q.x - 6 && p.x < q.x + q.w + 6 && p.y > q.y - 18 && p.y < q.y + q.h + 6; })[0]; }
     tiles.forEach(function (t) {
       t.el.addEventListener("pointerdown", function (e) { if (t.crate >= 0) return; drag = t; moved = false; var p = pt(svg, e); t.ox = t.x - p.x; t.oy = t.y - p.y; svg.appendChild(t.el); try { t.el.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
-      t.el.addEventListener("pointermove", function (e) { if (drag !== t) return; var p = pt(svg, e), nx = p.x + t.ox, ny = p.y + t.oy; if (Math.abs(nx - t.x) + Math.abs(ny - t.y) > 3) moved = true; t.x = t.tx = clamp(nx, TW / 2, 720 - TW / 2); t.y = t.ty = clamp(ny, TH / 2, 440 - TH / 2); });
+      t.el.addEventListener("pointermove", function (e) { if (drag !== t) return; var p = pt(svg, e), nx = p.x + t.ox, ny = p.y + t.oy; if (Math.abs(nx - t.x) + Math.abs(ny - t.y) > 3) moved = true; t.x = t.tx = clamp(nx, TW / 2, 720 - TW / 2); t.y = t.ty = clamp(ny, TH / 2, VH - TH / 2); });
       function up(e) { if (drag !== t) return; drag = null; var p = pt(svg, e), cr = crateAt({ x: t.x, y: t.y }) || crateAt(p);
         if (moved && cr) place(t, cr.g); else if (moved) { t.tx = t.hx; t.ty = t.hy; } else { tiles.forEach(function (q) { if (q.crate < 0) q.r.setAttribute("fill", "#fffdf4"); }); sel = sel === t ? null : t; if (sel) { t.r.setAttribute("fill", "#fbf2c8"); say("<b>" + t.name + "</b> picked up. Now tap its crate."); } } }
       t.el.addEventListener("pointerup", up); t.el.addEventListener("pointercancel", up);
     });
     crates.forEach(function (cr) { cr.el.addEventListener("click", function () { if (sel && sel.crate < 0) { var t = sel; sel = null; t.r.setAttribute("fill", "#fffdf4"); place(t, cr.g); } }); });
-    U.buttons(c.panel, [{ label: "Start again", on: function () { st.sorted = 0; st.slips = 0; crates.forEach(function (q) { q.in = []; }); tiles.forEach(function (t) { t.crate = -1; t.tx = t.hx; t.ty = t.hy; t.mk.innerHTML = ""; t.r.setAttribute("stroke", "#b8a06a"); t.r.setAttribute("stroke-width", 1.5); t.r.setAttribute("fill", "#fffdf4"); t.el.style.cursor = "grab"; }); say("Drag a quantity into its crate."); c.changed(); } }]);
+    U.buttons(c.panel, [{ label: "Start again", on: function () { st.sorted = 0; st.slips = 0; crates.forEach(function (q) { q.in = []; q.tag.textContent = ""; }); tiles.forEach(function (t) { t.crate = -1; t.tx = t.hx; t.ty = t.hy; t.mk.innerHTML = ""; t.r.setAttribute("stroke", "#b8a06a"); t.r.setAttribute("stroke-width", 1.5); t.r.setAttribute("fill", "#fffdf4"); t.el.style.cursor = "grab"; }); say("Drag a quantity into its crate."); c.changed(); } }]);
     H("p", "mute", "On a phone: tap a quantity, then tap a crate.", c.panel).style.margin = "0";
     function draw() { tiles.forEach(function (t) { var dx = t.shake > 0 ? Math.sin(t.shake * 28) * 6 * t.shake : 0; t.el.setAttribute("transform", "translate(" + (t.x + dx).toFixed(1) + "," + t.y.toFixed(1) + ")"); }); }
     c.loop(function (dt) { tiles.forEach(function (t) { if (drag !== t) { var k = Math.min(1, dt * 9); t.x += (t.tx - t.x) * k; t.y += (t.ty - t.y) * k; } if (t.shake > 0) t.shake = Math.max(0, t.shake - dt * 2.2); }); draw(); });
-    st.api = { place: function (i, g) { return place(tiles[i], g); }, kind: function (i) { return D[i][1]; }, n: D.length };
+    st.api = { place: function (i, g) { return place(tiles[i], g); }, kind: function (i) { return D[i][1]; }, n: N };
     draw(); say("Drag a quantity into its crate: <b>SCALAR</b> for size only, <b>VECTOR</b> if it needs a direction too."); return { state: function () { return st; } };
   } };
 
