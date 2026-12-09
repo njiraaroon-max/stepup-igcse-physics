@@ -937,6 +937,10 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 @keyframes s3blink{to{opacity:.45}}
 .s3-tag i{font-style:normal;font-weight:800}.s3-tag i.safe{color:#0b7a43}.s3-tag i.hard{color:#b45309}.s3-tag i.splat{color:#d5261c}
 .s3-zb{cursor:pointer}.s3-zb:hover rect,.s3-zb:focus rect{fill:#eef2f7}.s3-zb:focus{outline:none}.s3-zb:focus-visible rect{stroke:#0b2545;stroke-width:2}
+.pic-steps{display:flex;align-items:center;gap:10px;margin-top:12px}.pic-steps .ps-n{flex:1;text-align:center;font-size:13.5px;font-weight:700;color:#6b6f66}
+.pic-steps .ps-b{font:inherit;font-size:14.5px;font-weight:800;border-radius:10px;padding:8px 14px;border:1.5px solid #c9c3b2;background:#fff;color:var(--ink);cursor:pointer}
+.pic-steps .ps-go{background:#6741d9;border-color:#6741d9;color:#fff}.pic-steps .ps-b:disabled{opacity:.35;cursor:default}
+.pic figcaption .ps-k{color:#6741d9}
 </style>
 </head>
 <body>
@@ -1581,9 +1585,26 @@ function topic(T) {
   }
   /* a picture card; a card with `fill` asks for a number under its caption, and the picture shows the answer once it is right */
   function figure(cd, g, fl) {
-    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; cd.draw(sv, was);
+    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.steps) cd.base(sv); else cd.draw(sv, was);
     var fc = H("figcaption", null, "<b>" + (cd.s ? '<span class="S">S</span>' : "") + cd.h + "</b><span>" + cd.t + "</span>", f);
+    if (cd.steps) picSteps(cd, sv, fc);
     if (ask) typeIn(H("div", "pic-fill" + (was ? " ok" : ""), null, fc), cd.fill, was, function () { [].slice.call(art.querySelectorAll(".pic-tex")).forEach(function (e) { e.remove(); }); sv.innerHTML = ""; cd.draw(sv, true); fl.win(cd); });
+  }
+  /* a picture card told one step at a time: cd.base draws the picture once, cd.over(g, q, k) draws the arrows for step k from the numbers in q,
+     which slide smoothly from the last step's numbers (cd.state[k], cd.from before step 1); cd.steps = the caption for each step */
+  function picSteps(cd, sv, fc) {
+    var n = cd.steps.length, k = -1, g = S("g", {}, sv), raf = 0, now = cd.from, txt = fc.querySelector(":scope > span"), nav = H("div", "pic-steps", null, fc);
+    var back = H("button", "ps-b", "◀ Back", nav), lab = H("span", "ps-n", "", nav), next = H("button", "ps-b ps-go", "Next ▶", nav); back.type = next.type = "button";
+    function mix(a, b, e) { var q = {}; for (var x in b) q[x] = typeof b[x] === "number" && typeof a[x] === "number" ? a[x] + (b[x] - a[x]) * e : b[x]; return q; }
+    function show(j) {
+      var a = now, b = cd.state[j], t0 = performance.now(); k = j; cancelAnimationFrame(raf);
+      txt.innerHTML = '<b class="ps-k">Step ' + (k + 1) + ".</b> " + cd.steps[k]; lab.textContent = (k + 1) + " / " + n;
+      back.disabled = k === 0; next.innerHTML = k === n - 1 ? "Start again ↺" : "Next ▶";
+      (function fr(t) { var e = Math.min(1, (t - t0) / 800), q = mix(a, b, 1 - Math.pow(1 - e, 3)); now = q; g.innerHTML = ""; cd.over(g, q, k); if (e < 1) raf = requestAnimationFrame(fr); })(t0);
+    }
+    back.onclick = function () { if (k > 0) show(k - 1); };
+    next.onclick = function () { if (k === n - 1) { now = cd.from; show(0); } else show(k + 1); };
+    show(0);
   }
   /* story voices: one shared <audio> that the first tap or key press unlocks, because an iPad will not start sound from a timer otherwise */
   var SND = window.IGCSE_SND || {}, voice = (function () {
@@ -8678,7 +8699,22 @@ PICS["1.2s"] = { title: "Motion", img: "l12", goal: "Describe how things move: h
   { h: "Opening the parachute", s: true, t: "When the skydiver opens the parachute, its large area makes the air resistance much bigger than the weight. The resultant force now points <b>up</b>, so the skydiver <b>slows down</b>, while still moving down. As the speed falls, so does the air resistance, until it equals the weight again: a new, <b>lower terminal velocity</b>.",
     draw: photo("c12chute", function (s) { va(s, 115, 104, 115, 38, "#7fe0ff", 3.4); tg(s, 131, 66, "air resistance", "start", { size: 8.5 }); va(s, 115, 105, 115, 125, "#ffd166", 3.4); tg(s, 103, 120, "weight", "end", { size: 8.5 });
       tg(s, 120, 143, "air resistance > weight → slows down", "middle", { bold: true, size: 9.5 }); },
-      function (s) { bg(s, "#5b9be0"); }) },
+      function (s) { bg(s, "#5b9be0"); }),
+    /* on the lesson page the card goes one step at a time; ar, r and v are the arrow lengths (not to scale) */
+    base: photo("c12chute", null, function (s) { bg(s, "#5b9be0"); }),
+    steps: ["The skydiver opens the parachute. Its large area makes the <b>air resistance</b> much bigger than the <b>weight</b>.",
+      "The forces are unbalanced. The <b>resultant force</b> = air resistance − weight, and it points <b>up</b>. The skydiver is still moving <b>down</b>, so the upward force <b>slows her down</b>.",
+      "As the speed falls, the air resistance gets smaller, so the resultant force gets smaller too. She still slows down, but <b>less and less</b>.",
+      "Now the air resistance equals the weight. The resultant force is <b>zero</b>, so the speed stays the same: a new, <b>lower terminal velocity</b>."],
+    from: { ar: 20, r: 0, v: 32 },
+    state: [{ ar: 66, r: 0, v: 32, bar: "parachute opens → air resistance > weight" }, { ar: 66, r: 46, v: 26, bar: "resultant force up → slows down" },
+      { ar: 42, r: 22, v: 16, bar: "slower → less air resistance" }, { ar: 20, r: 0, v: 9, bar: "air resistance = weight → steady speed" }],
+    over: function (s, q, k) {
+      va(s, 115, 104, 115, 104 - q.ar, "#7fe0ff", 3.4); tg(s, 125, 104 - Math.max(q.ar, 24) / 2 + 4, "air resistance", "start", { size: 8.5 });
+      va(s, 115, 105, 115, 125, "#ffd166", 3.4); tg(s, 103, 120, "weight", "end", { size: 8.5 });
+      va(s, 60, 90, 60, 90 + q.v, "#ffffff", 2.6, "4 3"); tg(s, 60, 84, "velocity", "middle", { size: 8.5 });
+      if (k >= 1) { if (q.r > 1.5) va(s, 214, 104, 214, 104 - q.r, "#6ee787", 3.4); tg(s, 214, 117, k === 3 ? "resultant = 0" : "resultant force", "middle", { size: 8.5, fill: "#1d5b2c" }); }
+      tg(s, 120, 143, q.bar, "middle", { bold: true, size: 9.5 }); } },
   { h: "The whole jump on a graph", s: true, t: "① Weight > air resistance: speeding up, but less and less. ② Air resistance = weight: terminal velocity. ③ The parachute opens: air resistance > weight, so the skydiver slows down quickly. ④ Slower means less air resistance, so the slowing down gets gentler. ⑤ Air resistance = weight again: a new, lower terminal velocity.",
     draw: function (s) { bg(s, "#fffdf6"); gax(s, 22, 128, 204, 112, "time / s", "speed / m/s");
       var up = curve(function (x) { return 128 - 88 * (1 - Math.exp(-(x - 22) / 14)); }, 22, 112, 24), dn = curve(function (x) { return 112 - 71 * Math.exp(-(x - 112) / 9); }, 112, 222, 26);

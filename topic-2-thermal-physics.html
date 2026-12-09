@@ -937,6 +937,10 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 @keyframes s3blink{to{opacity:.45}}
 .s3-tag i{font-style:normal;font-weight:800}.s3-tag i.safe{color:#0b7a43}.s3-tag i.hard{color:#b45309}.s3-tag i.splat{color:#d5261c}
 .s3-zb{cursor:pointer}.s3-zb:hover rect,.s3-zb:focus rect{fill:#eef2f7}.s3-zb:focus{outline:none}.s3-zb:focus-visible rect{stroke:#0b2545;stroke-width:2}
+.pic-steps{display:flex;align-items:center;gap:10px;margin-top:12px}.pic-steps .ps-n{flex:1;text-align:center;font-size:13.5px;font-weight:700;color:#6b6f66}
+.pic-steps .ps-b{font:inherit;font-size:14.5px;font-weight:800;border-radius:10px;padding:8px 14px;border:1.5px solid #c9c3b2;background:#fff;color:var(--ink);cursor:pointer}
+.pic-steps .ps-go{background:#6741d9;border-color:#6741d9;color:#fff}.pic-steps .ps-b:disabled{opacity:.35;cursor:default}
+.pic figcaption .ps-k{color:#6741d9}
 </style>
 </head>
 <body>
@@ -1581,9 +1585,26 @@ function topic(T) {
   }
   /* a picture card; a card with `fill` asks for a number under its caption, and the picture shows the answer once it is right */
   function figure(cd, g, fl) {
-    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; cd.draw(sv, was);
+    var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.steps) cd.base(sv); else cd.draw(sv, was);
     var fc = H("figcaption", null, "<b>" + (cd.s ? '<span class="S">S</span>' : "") + cd.h + "</b><span>" + cd.t + "</span>", f);
+    if (cd.steps) picSteps(cd, sv, fc);
     if (ask) typeIn(H("div", "pic-fill" + (was ? " ok" : ""), null, fc), cd.fill, was, function () { [].slice.call(art.querySelectorAll(".pic-tex")).forEach(function (e) { e.remove(); }); sv.innerHTML = ""; cd.draw(sv, true); fl.win(cd); });
+  }
+  /* a picture card told one step at a time: cd.base draws the picture once, cd.over(g, q, k) draws the arrows for step k from the numbers in q,
+     which slide smoothly from the last step's numbers (cd.state[k], cd.from before step 1); cd.steps = the caption for each step */
+  function picSteps(cd, sv, fc) {
+    var n = cd.steps.length, k = -1, g = S("g", {}, sv), raf = 0, now = cd.from, txt = fc.querySelector(":scope > span"), nav = H("div", "pic-steps", null, fc);
+    var back = H("button", "ps-b", "◀ Back", nav), lab = H("span", "ps-n", "", nav), next = H("button", "ps-b ps-go", "Next ▶", nav); back.type = next.type = "button";
+    function mix(a, b, e) { var q = {}; for (var x in b) q[x] = typeof b[x] === "number" && typeof a[x] === "number" ? a[x] + (b[x] - a[x]) * e : b[x]; return q; }
+    function show(j) {
+      var a = now, b = cd.state[j], t0 = performance.now(); k = j; cancelAnimationFrame(raf);
+      txt.innerHTML = '<b class="ps-k">Step ' + (k + 1) + ".</b> " + cd.steps[k]; lab.textContent = (k + 1) + " / " + n;
+      back.disabled = k === 0; next.innerHTML = k === n - 1 ? "Start again ↺" : "Next ▶";
+      (function fr(t) { var e = Math.min(1, (t - t0) / 800), q = mix(a, b, 1 - Math.pow(1 - e, 3)); now = q; g.innerHTML = ""; cd.over(g, q, k); if (e < 1) raf = requestAnimationFrame(fr); })(t0);
+    }
+    back.onclick = function () { if (k > 0) show(k - 1); };
+    next.onclick = function () { if (k === n - 1) { now = cd.from; show(0); } else show(k + 1); };
+    show(0);
   }
   /* story voices: one shared <audio> that the first tap or key press unlocks, because an iPad will not start sound from a timer otherwise */
   var SND = window.IGCSE_SND || {}, voice = (function () {
