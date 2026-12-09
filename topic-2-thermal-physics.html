@@ -218,7 +218,7 @@ a.tile.next::before{content:attr(data-badge);position:absolute;top:-11px;left:18
 .pic-art{position:relative;container-type:inline-size}
 .pic-tex{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:rgba(30,35,29,.9);color:#f2d45c;border-radius:999px;padding:.1em .75em .22em;line-height:1.25;pointer-events:none}
 .pic-tex .katex{font-size:1.08em}
-.pic figcaption b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;margin-bottom:3px;color:var(--ink)}
+.pic figcaption>b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;margin-bottom:3px;color:var(--ink)}
 .pic figcaption>span{color:#4f5349;font-size:14.5px}
 .leaf-foot{display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:16px;border-top:1.5px dashed var(--line)}
 .leaf-foot .turn{min-width:108px}
@@ -569,7 +569,7 @@ main h2.st-h{font-size:clamp(24px,3.1vw,31px);font-weight:800;letter-spacing:-.0
 .step .pics.one{grid-template-columns:minmax(0,1fr)}
 .step .pics.one .pic{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
 .step .pics.one figcaption{padding:18px 22px}
-.step .pics.one figcaption b{font-size:21px;margin-bottom:6px}
+.step .pics.one figcaption>b{font-size:21px;margin-bottom:6px}
 .step .pics.one figcaption>span{font-size:16.5px;line-height:1.5}
 .step .pic figcaption>span{font-size:15.5px}
 .step .blk.act{margin:0}
@@ -897,6 +897,16 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 @media (max-width:640px){.sd-steps{gap:4px;flex-wrap:nowrap}.sd-steps li{padding:3px}.sd-steps li.on{padding-right:11px}.sd-steps li span{display:none}.sd-steps li.on span{display:inline;white-space:nowrap}.sd-q,.sd-now{font-size:15px}}
 .sd-top~.readout:empty,.card .readout:empty{display:none}
 .sd-top .nw{white-space:nowrap}
+/* 1.2 activities: the up-and-down table and the slope answers */
+.ud-t{border-collapse:separate;border-spacing:6px;margin:4px 0 8px;font-size:14.5px}
+.ud-t th{font-weight:800;text-align:center;padding:4px 6px;background:#e8f1fb;border-radius:8px}
+.ud-t tr th:first-child{text-align:left;background:none}
+.ud-t input{width:84px;padding:8px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;text-align:center}
+.ud-t input.ok{border-color:var(--ok);background:#eaf7ef}.ud-t input.bad{border-color:var(--bad);background:#fdeceb}
+.sl-opts{flex-wrap:wrap}.sl-opts .btn.ok-b{background:var(--ok);color:#fff;border-color:var(--ok)}.sl-opts .btn.bad-b{background:#fdeceb;color:var(--bad-deep);border-color:#f3b5ae}
+.ctl.ud{flex-basis:100%;width:100%}
+.ud-t small{font-weight:600;color:var(--mute)}
+@media (max-width:640px){.ud-t{border-spacing:4px;font-size:13px}.ud-t input{width:58px;padding:7px 4px}.ud-t th{padding:3px 4px}.ud-t small{display:block}}
 </style>
 </head>
 <body>
