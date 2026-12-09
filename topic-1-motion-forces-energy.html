@@ -942,6 +942,9 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .pic-steps .ps-go{background:#6741d9;border-color:#6741d9;color:#fff}.pic-steps .ps-b:disabled{opacity:.35;cursor:default}
 .pic figcaption .ps-k{color:#6741d9}
 .pic [data-step]{cursor:pointer}
+.pic-pause{position:absolute;left:8px;bottom:8px;font:inherit;font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:9px;border:1.5px solid #c9c3b2;background:rgba(255,255,255,.92);color:var(--ink);cursor:pointer;z-index:2}
+.pic-pause.on{background:#6741d9;border-color:#6741d9;color:#fff}
+.s3-b.s3-pz.on{background:#6741d9;color:#fff}.s3-b:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -1589,18 +1592,23 @@ function topic(T) {
     var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.base) cd.base(sv); else cd.draw(sv, was);
     var fc = H("figcaption", null, "<b>" + (cd.s ? '<span class="S">S</span>' : "") + cd.h + "</b><span>" + cd.t + "</span>", f);
     if (cd.steps) picSteps(cd, sv, fc);
-    if (cd.anim) picAnim(cd, sv);
+    if (cd.anim) picAnim(cd, sv, art);
     if (ask) typeIn(H("div", "pic-fill" + (was ? " ok" : ""), null, fc), cd.fill, was, function () { [].slice.call(art.querySelectorAll(".pic-tex")).forEach(function (e) { e.remove(); }); sv.innerHTML = ""; cd.draw(sv, true); fl.win(cd); });
   }
   /* a picture card told one step at a time: cd.base draws the picture once, cd.over(g, q, k) draws the arrows for step k from the numbers in q,
      which slide smoothly from the last step's numbers (cd.state[k], cd.from before step 1); cd.steps = the caption for each step */
   /* a picture that keeps moving while it is on screen: cd.anim(g, seconds, step) redraws one layer every frame; a new step starts it again */
-  function picAnim(cd, sv) {
-    var g = S("g", { class: "pic-anim" }, sv), t0 = performance.now(), seen = false;
-    sv.__go = function () { t0 = performance.now(); };
-    (function fr(t) { if (sv.isConnected) seen = true; else if (seen || t - t0 > 8000) return;
-      if (seen && !document.hidden && sv.getBoundingClientRect().width) { g.innerHTML = ""; cd.anim(g, (t - t0) / 1000, sv.__k || 0); sv.appendChild(g); }
-      requestAnimationFrame(fr); })(t0);
+  function picAnim(cd, sv, art) {
+    var g = S("g", { class: "pic-anim" }, sv), born = performance.now(), last = born, el = 0, seen = false, paused = false, drawn = -1;
+    var pb = H("button", "pic-pause", "", art); pb.type = "button";
+    function lab() { pb.innerHTML = paused ? "▶ Play" : "❚❚ Pause"; pb.setAttribute("aria-pressed", paused ? "true" : "false"); pb.classList.toggle("on", paused); }
+    pb.onclick = function (e) { e.stopPropagation(); paused = !paused; lab(); }; lab();
+    sv.__go = function () { el = 0; drawn = -1; };
+    (function fr(t) { if (sv.isConnected) seen = true; else if (seen || t - born > 8000) return;
+      var dt = Math.min(0.1, (t - last) / 1000); last = t;
+      if (seen && !document.hidden && sv.getBoundingClientRect().width) { if (!paused) el += dt;
+        if (el !== drawn) { drawn = el; g.innerHTML = ""; cd.anim(g, el, sv.__k || 0); sv.appendChild(g); } }
+      requestAnimationFrame(fr); })(born);
   }
   function picSteps(cd, sv, fc) {
     var n = cd.steps.length, k = -1, g = S("g", {}, sv), raf = 0, now = cd.from, txt = fc.querySelector(":scope > span"), nav = H("div", "pic-steps", null, fc);
@@ -7070,7 +7078,7 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
     { t: "Open the parachutes in time and land both skydivers safely, at 7 m/s or less.", ok: function (s) { return s.safe; } }],
   mount: function (c) {
     var st = { air: true, chute: 0, open: false, t: 0, run: false, openT: null, msg: "", flow: true, arrows: true, res: true, follow: 0, noAir: false,
-      J: [{ m: 50 }, { m: 100 }], get term1() { return st.J[0].term1 && st.J[1].term1; }, get term2() { return st.J[0].term2 && st.J[1].term2; }, get safe() { return st.J[0].land === "safe" && st.J[1].land === "safe"; }, ff: 3, zoom: null };
+      J: [{ m: 50 }, { m: 100 }], get term1() { return st.J[0].term1 && st.J[1].term1; }, get term2() { return st.J[0].term2 && st.J[1].term2; }, get safe() { return st.J[0].land === "safe" && st.J[1].land === "safe"; }, ff: 3, zoom: null, paused: false };
     function clear() { st.J.forEach(function (j) { j.v = 0; j.s = 0; j.hist = [[0, 0]]; j.term1 = j.term2 = false; j.down = false; j.land = null; j.hitV = 0; j.landAt = 0; }); st.ff = 3; }
     clear();
     function area() { var x = clamp((st.chute * 4.5 - 1.5) / 3, 0, 1); return x * x; } /* 1.5 s out of the bag, then 3 s to fill */
@@ -7102,6 +7110,9 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
     var box = H("div", "sky3d", null, stage), hud = H("div", "s3-hud", null, box), tags = [0, 1].map(function (n) { return H("div", "s3-tag", "", box); }),
       labs = [0, 1].map(function () { return { w: H("div", "s3-lab w", "", box), d: H("div", "s3-lab d", "", box), r: H("div", "s3-lab r", "", box) }; }),
       tool = H("div", "s3-tools", null, box), hint = H("div", "s3-hint", "Drag to look around · pinch or scroll to zoom", box), cap = H("div", "s3-cap", "", box);
+    var pz = H("button", "s3-b s3-pz", "", tool); pz.type = "button"; pz.onclick = function () { pause(!st.paused); };
+    function pause(v) { st.paused = !!v && st.run; var t = st.paused ? "▶ Play" : "❚❚ Pause"; pz.innerHTML = t; pz.classList.toggle("on", st.paused); pz.disabled = !st.run; if (pbtn) { pbtn.innerHTML = t; pbtn.disabled = !st.run; } draw(); }
+    var pbtn = null;
     var fb = [0, 1].map(function (n) { var b = H("button", "s3-b", "Follow " + NAME[n], tool); b.type = "button"; b.onclick = function () { follow(n); }; return b; });
     var fs = H("button", "s3-b", "⤢", tool); fs.type = "button"; fs.title = "Full screen"; fs.setAttribute("aria-label", "Full screen");
     fs.onclick = function () { var d = document, el = box; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (el.requestFullscreen) el.requestFullscreen(); else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen(); else box.classList.toggle("big"); };
@@ -7177,7 +7188,7 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
     function draw() {
       var fA = F(st.J[0]), fB = F(st.J[1]), fw = st.J[st.follow];
       hud.innerHTML = st.J.map(function (j, n) { var f = F(j); return "<div class='s3-row'><b style='background:" + COL[n] + "'>" + NAME[n] + "</b><span><big>" + sig(j.v, 3) + " m/s</big><small>" + j.m + " kg · a = " + fa(f.a) + " m/s²</small></span></div>"; }).join("")
-        + "<div class='s3-alt'>Height above the ground (" + NAME[st.follow] + ") <b>" + fmt(Math.max(0, ALT - fw.s)) + " m</b>" + (st.run && st.ff > 3 ? " · <b>⏩ ×" + st.ff / 3 + " faster</b>" : "") + "</div>"
+        + "<div class='s3-alt'>Height above the ground (" + NAME[st.follow] + ") <b>" + fmt(Math.max(0, ALT - fw.s)) + " m</b>" + (st.paused ? " · <b>❚❚ Paused</b>" : st.run && st.ff > 3 ? " · <b>⏩ ×" + st.ff / 3 + " faster</b>" : "") + "</div>"
         + (st.run && st.air && !st.open && st.J.some(function (j) { return !j.down && ALT - j.s < 1000; }) ? "<div class='s3-warn'>Below 1,000 m: open the parachutes now!</div>" : "");
       var dn = st.J.filter(function (j) { return j.down; });
       cap.textContent = st.msg ? st.msg : !st.run && st.t === 0 ? "Ready to jump" : dn.length ? st.J.map(function (j, n) { return !j.down ? "" : NAME[n] + ": " + (j.land === "safe" ? "safe landing" : j.land === "hard" ? "hard landing, could be hurt" : "SPLAT!") + " at " + sig(j.hitV, 3) + " m/s"; }).filter(Boolean).join(" · ") : "";
@@ -7202,11 +7213,11 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
       if (html !== c.out._h) { c.out.innerHTML = html; c.out._h = html; }
     }
     function land(j) { j.hitV = j.v; j.land = !st.air || j.v > HARD ? "splat" : j.v > SAFE ? "hard" : "safe"; j.hist.push([st.t, j.v], [st.t, 0]); j.v = 0; j.down = true; j.landAt = performance.now(); }
-    function reset() { st.zoom = null; G.axes(60, 70); st.t = 0; st.chute = 0; st.open = false; st.run = false; st.openT = null; st.msg = ""; clear(); if (W3) W3.aim(); draw(); }
+    function reset() { st.paused = false; st.zoom = null; G.axes(60, 70); st.t = 0; st.chute = 0; st.open = false; st.run = false; st.openT = null; st.msg = ""; clear(); if (W3) W3.aim(); draw(); }
 
     U.slider(c.panel, { label: "Mass of skydiver A", min: 50, max: 110, step: 5, value: 50, unit: "kg" }, function (x) { st.J[0].m = x; draw(); });
     U.slider(c.panel, { label: "Mass of skydiver B", min: 50, max: 110, step: 5, value: 100, unit: "kg" }, function (x) { st.J[1].m = x; draw(); });
-    U.buttons(c.panel, [{ label: "Jump", pri: true, on: function () { if (st.t >= TMAX || st.t > 0) reset(); st.msg = ""; st.run = true; if (W3) W3.tween(W3.VIEW.fall, 0, 2.2); } }, { label: "Reset", on: reset }]);
+    pbtn = U.buttons(c.panel, [{ label: "Jump", pri: true, on: function () { if (st.t >= TMAX || st.t > 0) reset(); st.msg = ""; st.run = true; pause(false); if (W3) W3.tween(W3.VIEW.fall, 0, 2.2); } }, { label: "❚❚ Pause", on: function () { pause(!st.paused); } }, { label: "Reset", on: function () { reset(); pause(false); } }])[1]; pause(false);
     U.buttons(c.panel, [{ label: "Open parachutes", on: function () {
       if (!st.run) st.msg = "Press Jump first, then open the parachutes.";
       else if (!st.air) st.msg = "With no air there is no air resistance, so a parachute cannot help.";
@@ -7217,7 +7228,7 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
     U.toggle(c.panel, "Resultant force arrow", true, function (x) { st.res = x; });
 
     c.loop(function (dt) {
-      if (st.run) {
+      if (st.run && !st.paused) {
         var air = st.J.filter(function (j) { return !j.down; }), lo = Math.min.apply(null, air.map(function (j) { return ALT - j.s; })),
           steady = air.every(function (j) { return Math.abs(g - k() * j.v * j.v / j.m) < 0.05; });
         st.ff = steady && st.air && st.chute === 1 && lo > 60 ? 30 : steady && st.air && !st.open && lo > 1300 ? 6 : 3;
@@ -7230,11 +7241,11 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
         st.J.forEach(function (j) { j.hist.push([st.t, j.v]); var a = g - k() * j.v * j.v / j.m; if (st.air && Math.abs(a) < 0.1 && !j.down) { if (st.chute === 0 && j.v > 20) j.term1 = true; if (st.chute === 1) j.term2 = true; } });
         if (!st.air && st.t > 3 && st.J[0].m !== st.J[1].m && Math.abs(st.J[0].v - st.J[1].v) < 0.01) st.noAir = true;
         c.changed();
-        if (st.t >= TMAX || (st.J[0].down && st.J[1].down)) st.run = false;
+        if (st.t >= TMAX || (st.J[0].down && st.J[1].down)) { st.run = false; pause(false); }
         draw();
       }
       var now = performance.now(), dtr = last3 ? Math.min(0.05, (now - last3) / 1000) : 0.016; last3 = now;
-      if (!st._pend) { st._pend = true; requestAnimationFrame(function () { st._pend = false; draw3(dtr); }); }
+      if (!st._pend) { st._pend = true; requestAnimationFrame(function () { st._pend = false; draw3(st.paused ? 0 : dtr); }); }
     });
     if (W3) W3.aim(); draw(); draw3(0.016);
     return { state: function () { return st; }, view: W3 };

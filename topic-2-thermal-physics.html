@@ -942,6 +942,9 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .pic-steps .ps-go{background:#6741d9;border-color:#6741d9;color:#fff}.pic-steps .ps-b:disabled{opacity:.35;cursor:default}
 .pic figcaption .ps-k{color:#6741d9}
 .pic [data-step]{cursor:pointer}
+.pic-pause{position:absolute;left:8px;bottom:8px;font:inherit;font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:9px;border:1.5px solid #c9c3b2;background:rgba(255,255,255,.92);color:var(--ink);cursor:pointer;z-index:2}
+.pic-pause.on{background:#6741d9;border-color:#6741d9;color:#fff}
+.s3-b.s3-pz.on{background:#6741d9;color:#fff}.s3-b:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -1589,18 +1592,23 @@ function topic(T) {
     var f = H("figure", "pic", null, g), art = H("div", "pic-art", null, f), sv = S("svg", { viewBox: "0 0 240 150", role: "img", "aria-label": cd.h }, art), ask = cd.fill && fl, was = ask ? fl.was(cd) : true; if (cd.base) cd.base(sv); else cd.draw(sv, was);
     var fc = H("figcaption", null, "<b>" + (cd.s ? '<span class="S">S</span>' : "") + cd.h + "</b><span>" + cd.t + "</span>", f);
     if (cd.steps) picSteps(cd, sv, fc);
-    if (cd.anim) picAnim(cd, sv);
+    if (cd.anim) picAnim(cd, sv, art);
     if (ask) typeIn(H("div", "pic-fill" + (was ? " ok" : ""), null, fc), cd.fill, was, function () { [].slice.call(art.querySelectorAll(".pic-tex")).forEach(function (e) { e.remove(); }); sv.innerHTML = ""; cd.draw(sv, true); fl.win(cd); });
   }
   /* a picture card told one step at a time: cd.base draws the picture once, cd.over(g, q, k) draws the arrows for step k from the numbers in q,
      which slide smoothly from the last step's numbers (cd.state[k], cd.from before step 1); cd.steps = the caption for each step */
   /* a picture that keeps moving while it is on screen: cd.anim(g, seconds, step) redraws one layer every frame; a new step starts it again */
-  function picAnim(cd, sv) {
-    var g = S("g", { class: "pic-anim" }, sv), t0 = performance.now(), seen = false;
-    sv.__go = function () { t0 = performance.now(); };
-    (function fr(t) { if (sv.isConnected) seen = true; else if (seen || t - t0 > 8000) return;
-      if (seen && !document.hidden && sv.getBoundingClientRect().width) { g.innerHTML = ""; cd.anim(g, (t - t0) / 1000, sv.__k || 0); sv.appendChild(g); }
-      requestAnimationFrame(fr); })(t0);
+  function picAnim(cd, sv, art) {
+    var g = S("g", { class: "pic-anim" }, sv), born = performance.now(), last = born, el = 0, seen = false, paused = false, drawn = -1;
+    var pb = H("button", "pic-pause", "", art); pb.type = "button";
+    function lab() { pb.innerHTML = paused ? "▶ Play" : "❚❚ Pause"; pb.setAttribute("aria-pressed", paused ? "true" : "false"); pb.classList.toggle("on", paused); }
+    pb.onclick = function (e) { e.stopPropagation(); paused = !paused; lab(); }; lab();
+    sv.__go = function () { el = 0; drawn = -1; };
+    (function fr(t) { if (sv.isConnected) seen = true; else if (seen || t - born > 8000) return;
+      var dt = Math.min(0.1, (t - last) / 1000); last = t;
+      if (seen && !document.hidden && sv.getBoundingClientRect().width) { if (!paused) el += dt;
+        if (el !== drawn) { drawn = el; g.innerHTML = ""; cd.anim(g, el, sv.__k || 0); sv.appendChild(g); } }
+      requestAnimationFrame(fr); })(born);
   }
   function picSteps(cd, sv, fc) {
     var n = cd.steps.length, k = -1, g = S("g", {}, sv), raf = 0, now = cd.from, txt = fc.querySelector(":scope > span"), nav = H("div", "pic-steps", null, fc);
