@@ -941,6 +941,7 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .pic-steps .ps-b{font:inherit;font-size:14.5px;font-weight:800;border-radius:10px;padding:8px 14px;border:1.5px solid #c9c3b2;background:#fff;color:var(--ink);cursor:pointer}
 .pic-steps .ps-go{background:#6741d9;border-color:#6741d9;color:#fff}.pic-steps .ps-b:disabled{opacity:.35;cursor:default}
 .pic figcaption .ps-k{color:#6741d9}
+.pic [data-step]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -1602,6 +1603,7 @@ function topic(T) {
       back.disabled = k === 0; next.innerHTML = k === n - 1 ? "Start again ↺" : "Next ▶";
       (function fr(t) { var e = Math.min(1, (t - t0) / 800), q = mix(a, b, 1 - Math.pow(1 - e, 3)); now = q; g.innerHTML = ""; cd.over(g, q, k); if (e < 1) raf = requestAnimationFrame(fr); })(t0);
     }
+    g.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-step]"); if (t) show(+t.getAttribute("data-step")); });
     back.onclick = function () { if (k > 0) show(k - 1); };
     next.onclick = function () { if (k === n - 1) { now = cd.from; show(0); } else show(k + 1); };
     show(0);
@@ -8720,7 +8722,30 @@ PICS["1.2s"] = { title: "Motion", img: "l12", goal: "Describe how things move: h
       var up = curve(function (x) { return 128 - 88 * (1 - Math.exp(-(x - 22) / 14)); }, 22, 112, 24), dn = curve(function (x) { return 112 - 71 * Math.exp(-(x - 112) / 9); }, 112, 222, 26);
       pl(s, up.concat(dn), PINK, 2.6); pl(s, [[112, 22], [112, 128]], "#98a2b3", 1, "3 3"); txt(s, 115, 21, "parachute opens", "start", 7.5, "#5b6472", 700);
       [[36, 82, "1"], [86, 30, "2"], [125, 66, "3"], [140, 95, "4"], [196, 101, "5"]].forEach(function (q) { S("circle", { cx: q[0], cy: q[1], r: 7, fill: "#1b2333" }, s); txt(s, q[0], q[1] + 3.2, q[2], "middle", 8.5, "#fff", 800); });
-      txt(s, 106, 53, "terminal", "end", 7.5, "#1b2333", 700); txt(s, 106, 62, "velocity", "end", 7.5, "#1b2333", 700); txt(s, 224, 123.5, "lower terminal velocity", "end", 7.5, "#1b2333", 700); } }],
+      txt(s, 106, 53, "terminal", "end", 7.5, "#1b2333", 700); txt(s, 106, 62, "velocity", "end", 7.5, "#1b2333", 700); txt(s, 224, 123.5, "lower terminal velocity", "end", 7.5, "#1b2333", 700); },
+    /* on the lesson page: one part of the graph at a time (tap a number to jump to it), with the two forces drawn beside it; ar = air resistance arrow, the weight arrow is 20 */
+    base: function (s) { bg(s, "#fffdf6"); gax(s, 22, 128, 204, 112, "time / s", "speed / m/s"); },
+    steps: ["<b>Weight &gt; air resistance.</b> The resultant force is down, so the skydiver speeds up. The faster she falls, the bigger the air resistance, so she speeds up <b>less and less</b>: the graph gets less steep.",
+      "<b>Air resistance = weight.</b> The resultant force is zero, so the speed stays the same: <b>terminal velocity</b>. The graph is flat.",
+      "<b>The parachute opens.</b> Air resistance &gt; weight, so the resultant force points up and she <b>slows down quickly</b>: the graph drops steeply.",
+      "<b>Slower means less air resistance</b>, so the resultant force gets smaller. She still slows down, but more and more <b>gently</b>: the graph gets less steep.",
+      "<b>Air resistance = weight again.</b> The resultant force is zero: a new, <b>lower terminal velocity</b>. The graph is flat again."],
+    from: { ar: 0 }, state: [{ ar: 9 }, { ar: 20 }, { ar: 44 }, { ar: 29 }, { ar: 20 }],
+    over: function (s, q, k) {
+      var up = function (x) { return 128 - 88 * (1 - Math.exp(-(x - 22) / 14)); }, dn = function (x) { return 112 - 71 * Math.exp(-(x - 112) / 9); },
+        seg = [[22, 66, up], [66, 112, up], [112, 127, dn], [127, 160, dn], [160, 222, dn]], dots = [[36, 82], [86, 30], [125, 66], [140, 95], [196, 101]];
+      pl(s, [[112, 22], [112, 128]], "#98a2b3", 1, "3 3"); txt(s, 115, 21, "parachute opens", "start", 7.5, "#5b6472", 700);
+      seg.forEach(function (g, i) { var l = pl(s, curve(g[2], g[0], g[1], 24), i === k ? PINK : i < k ? "#e9a39e" : "#d6d0c2", i === k ? 4 : 2.4); if (i === k) l.setAttribute("stroke-linecap", "butt"); });
+      if (k === 2) pl(s, [[112, 41], [112, 41]], PINK, 4);
+      txt(s, 106, 53, "terminal", "end", 7.5, k === 1 ? PINK : "#1b2333", 700); txt(s, 106, 62, "velocity", "end", 7.5, k === 1 ? PINK : "#1b2333", 700); txt(s, 224, 123.5, "lower terminal velocity", "end", 7.5, k === 4 ? PINK : "#1b2333", 700);
+      dots.forEach(function (d, i) { var g = S("g", { "data-step": i, role: "button", "aria-label": "Part " + (i + 1) + " of the graph" }, s), on = i === k;
+        if (on) S("circle", { cx: d[0], cy: d[1], r: 10.5, fill: "#ffd43b" }, g); S("circle", { cx: d[0], cy: d[1], r: 7.5, fill: on ? PINK : "#1b2333", opacity: on ? 1 : 0.55 }, g); txt(g, d[0], d[1] + 3.2, String(i + 1), "middle", 8.5, "#fff", 800); });
+      /* the forces in this part */
+      var cx = 200, cy = 55; S("rect", { x: 172, y: 26, width: 58, height: 62, rx: 7, fill: "#fff", stroke: "#e3ddcf" }, s);
+      S("circle", { cx: cx, cy: cy, r: 4, fill: "#1b2333" }, s);
+      if (q.ar > 0.5) va(s, cx, cy - 4, cx, cy - 4 - q.ar * 0.5, BLU, 2.4); va(s, cx, cy + 4, cx, cy + 14, "#e8590c", 2.4);
+      txt(s, cx + 6, cy - 5, "air res.", "start", 5.6, BLU, 800); txt(s, cx + 6, cy + 12, "weight", "start", 5.6, "#e8590c", 800);
+      txt(s, cx + 1, 83, k === 1 || k === 4 ? "resultant = 0" : k === 0 ? "resultant ↓" : "resultant ↑", "middle", 6.5, k === 1 || k === 4 ? GRN : PINK, 800); } }],
   why: { hook: "How fast is fast? A sprinter, a car and a falling stone can all reach 10 m/s, but they get there in very different ways. To describe motion you need four things: <b>where</b>, <b>which way</b>, <b>how fast</b> and <b>how quickly the speed changes</b>. A graph can show all of them at once.",
     life: [
       { img: "w12camera", tag: "average speed", h: "Average speed checks", t: "Two cameras far apart on a motorway time each car between them. Distance ÷ time gives its average speed, even if it slowed down for the first camera." },
