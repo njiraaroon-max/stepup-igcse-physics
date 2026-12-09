@@ -707,11 +707,11 @@ table.fs{width:100%;border-collapse:collapse}
 .sty-stage{position:relative;aspect-ratio:3/2;overflow:hidden;background:var(--night);container-type:inline-size}
 .sty-im{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease;will-change:transform,opacity;transform-origin:50% 0}
 .sty-im.on{opacity:1}
-.sty-im.kb0,.sty-fx.kb0{animation:kb0 14s ease-out forwards}
-.sty-im.kb1,.sty-fx.kb1{animation:kb1 14s ease-out forwards}
-.sty-im.kb2,.sty-fx.kb2{animation:kb2 14s ease-out forwards}
-.sty-im.kb3,.sty-fx.kb3{animation:kb3 14s ease-out forwards}
-.sty-im.kb4,.sty-fx.kb4{animation:kb4 9s ease-out forwards}
+.sty-im.kb0,.sty-fx.kb0,.sty-pr.kb0,.sty-pt.kb0{animation:kb0 14s ease-out forwards}
+.sty-im.kb1,.sty-fx.kb1,.sty-pr.kb1,.sty-pt.kb1{animation:kb1 14s ease-out forwards}
+.sty-im.kb2,.sty-fx.kb2,.sty-pr.kb2,.sty-pt.kb2{animation:kb2 14s ease-out forwards}
+.sty-im.kb3,.sty-fx.kb3,.sty-pr.kb3,.sty-pt.kb3{animation:kb3 14s ease-out forwards}
+.sty-im.kb4,.sty-fx.kb4,.sty-pr.kb4,.sty-pt.kb4{animation:kb4 9s ease-out forwards}
 @keyframes kb0{from{transform:scale(1.14) translate(1.5%,0)}to{transform:scale(1.02)}}
 @keyframes kb1{from{transform:scale(1.02)}to{transform:scale(1.13) translate(-1.5%,0)}}
 @keyframes kb2{from{transform:scale(1.12) translate(-3%,0)}to{transform:scale(1.12) translate(3%,0)}}
@@ -742,9 +742,22 @@ table.fs{width:100%;border-collapse:collapse}
 @keyframes need{0%,100%{box-shadow:0 0 0 0 rgba(242,193,46,.75)}60%{box-shadow:0 0 0 11px rgba(242,193,46,0)}}
 @keyframes shout{0%,100%{rotate:0deg}25%{rotate:-4deg}75%{rotate:4deg}}
 .sty-fx{position:absolute;inset:0;pointer-events:none;transform-origin:50% 0}
+.sty-pr,.sty-pt{position:absolute;inset:0;pointer-events:none;transform-origin:50% 0}
+.sty-pa{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .7s ease}
+.sty-pa.on{opacity:1}
+/* poured water: the picture is uncovered from a line downwards, faster and faster (the mask is three pictures tall, see-through below 64% of it) */
+.sty-pa.wipe{-webkit-mask-image:linear-gradient(#000 0,#000 64%,transparent 67%);mask-image:linear-gradient(#000 0,#000 64%,transparent 67%);-webkit-mask-size:100% 300%;mask-size:100% 300%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 var(--p0,68%);mask-position:0 var(--p0,68%);transition:opacity .25s ease;animation:wipe var(--d,1.3s) ease-in forwards}
+@keyframes wipe{to{-webkit-mask-position:0 0;mask-position:0 0}}
+.sty-pr .win{position:absolute;inset:0}
+.sty-pr img{position:absolute;display:block;height:auto;transform:translateX(-50%);will-change:top}
+.sty-pr .wet img{opacity:.93;filter:saturate(.92)}
+.sty-stage.jolt .sty-im.on{animation:jolt .55s ease-out}
+@keyframes jolt{0%{transform:scale(1.03)}15%{transform:scale(1.03) translate(.7%,-.5%)}30%{transform:scale(1.03) translate(-.7%,.4%)}45%{transform:scale(1.03) translate(.5%,.3%)}60%{transform:scale(1.03) translate(-.3%,-.2%)}100%{transform:none}}
 .sty-fx i{position:absolute;display:block}
 .sty-fx i.sp{width:3.2%;aspect-ratio:1;margin:-1.6% 0 0 -1.6%;background:#fffbe0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:tw 1.5s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffe680)}
 @keyframes tw{0%,100%{transform:scale(.15) rotate(0deg);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.sty-fx i.rg{width:7%;aspect-ratio:3/1;margin:-1.17% 0 0 -3.5%;border:2px solid #fff;border-radius:50%;opacity:0;animation:ring 1.1s ease-out 3}
+@keyframes ring{0%{transform:scale(.25);opacity:.95}100%{transform:scale(1.5);opacity:0}}
 .sty-fx i.dr{width:1.1%;aspect-ratio:7/11;background:#bfe6ff;border:1.5px solid #3a86c4;border-radius:50% 50% 50% 50%/35% 35% 65% 65%;animation:drip 1.1s ease-in infinite;opacity:0}
 @keyframes drip{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(520%);opacity:0}}
 .sty-cap{padding:14px 20px 2px}
@@ -759,7 +772,7 @@ table.fs{width:100%;border-collapse:collapse}
 .sty-dots button.on{background:var(--sun-deep);width:24px;border-radius:9px}
 @media (min-width:900px){.sty{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-rows:1fr auto}.sty-stage{grid-row:1 / 3}.sty-cap{padding:18px 20px 4px}.sty-cap p{min-height:0}.sty-ctl{flex-wrap:wrap;padding:8px 16px 16px}.sty-dots{order:3;flex-basis:100%;justify-content:center;margin-top:4px}}
 @media (max-width:640px){.sty-cap b{font-size:19px}.sty-cap p{font-size:15.5px;min-height:6em}.sty-ctl .btn.sm{padding:8px 12px;font-size:14px}.fpop-b{padding:18px 16px 16px}.fs svg{width:76px;height:58px}.fs td.f{font-size:17px}}
-@media (prefers-reduced-motion:reduce){.sty-im,.sty-fx{animation:none!important}.sty-im{transition:none}.sty-fx i,.sty-say.shout,.sty-snd.need{animation:none!important}.sty-fx i.sp{transform:none;opacity:.9}}
+@media (prefers-reduced-motion:reduce){.sty-im,.sty-fx,.sty-pr,.sty-pt,.sty-pa.wipe,.sty-stage.jolt .sty-im.on{animation:none!important}.sty-pa.wipe{-webkit-mask-image:none;mask-image:none}.sty-im{transition:none}.sty-fx i,.sty-say.shout,.sty-snd.need{animation:none!important}.sty-fx i.sp{transform:none;opacity:.9}}
 
 /* a small label in front of a definition: whose words these are */
 .pic figcaption em.tagd,.st-say em.tagd{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.07em;background:var(--night);color:var(--sun);padding:2px 7px 2px;border-radius:6px;margin-right:7px;vertical-align:1.500px;white-space:nowrap}
@@ -1423,15 +1436,27 @@ function topic(T) {
   IGCSE.voice = voice;
   /* a story told in scenes: a cartoon picture that drifts, a speech bubble that pops up beside the speaker with its tail pointing at them, a caption underneath.
      Scene: say (text, <br> for a new line), at [x, y] = the bubble's top left corner in % of the picture ([x, y, "r"] = top right corner), to [x, y] = where the tail ends,
-     snd = the speaker's voice, nar = the narrator reading the caption (heard first, unless first: "say"). */
+     snd = the speaker's voice, nar = the narrator reading the caption (heard first, unless first: "say").
+     A scene can move (keep its camera still with kb: "s"): props = cut-out pictures [{ id, img, x (centre), w, top, air, wet }] in % of the picture, each seen through two
+     windows (clip paths): "air" as it is, "wet" slightly faded as if under water; beats = [{ at (seconds), move: { id: top }, dur, hide: [ids] (fade those props out),
+     patch (a picture laid over the scene: with mask = only where that CSS mask shows it, with wipe: y = running down from y % like poured water, with commit = it
+     becomes the scene's picture when it has arrived), fx: { drops, sparks, rings } }]; hold = seconds before the speaker may talk; sayImg = the picture that comes in
+     with the speaker's line (the stage jolts). */
   function storyBox(parent, sy, done, onward) {
-    var n = sy.scenes.length, k = -1, far = 0, timers = [], now = null, pic = null, box = H("div", "sty", null, parent), stage = H("div", "sty-stage", null, box), la = H("div", "sty-im", null, stage), lb = H("div", "sty-im", null, stage), top = lb;
+    var n = sy.scenes.length, k = -1, far = 0, timers = [], now = null, pic = null, cam = 0, t0 = 0, props = {}, box = H("div", "sty", null, parent), stage = H("div", "sty-stage", null, box), la = H("div", "sty-im", null, stage), lb = H("div", "sty-im", null, stage), top = lb;
     var fx = H("div", "sty-fx", null, stage), tag = H("div", "sty-n", "", stage), again = H("button", "sty-again", "↻ Start again", stage), bub = H("div", "sty-say", "", stage), capw = H("div", "sty-cap", null, box), ctl = H("div", "sty-ctl", null, box);
     var bk = H("button", "btn sm", "◀ Back", ctl), dots = H("div", "sty-dots", null, ctl), nx = H("button", "btn pri sm", "", ctl); bk.type = nx.type = "button";
     var spoken = sy.scenes.some(function (s) { return voice.has(s.snd) || voice.has(s.nar) || (s.then && (voice.has(s.then.snd) || voice.has(s.then.nar))); }), sb = spoken ? H("button", "sty-snd", "", capw) : null, cap = H("div", "sty-capt", null, capw); if (sb) capw.className = "sty-cap v";
-    cap.setAttribute("aria-live", "polite");
+    cap.setAttribute("aria-live", "polite"); var pr = H("div", "sty-pr", null, null); stage.insertBefore(pr, fx); var pt = H("div", "sty-pt", null, null); stage.insertBefore(pt, pr);
     function later(f, ms) { timers.push(setTimeout(function () { if (box.isConnected) f(); }, ms)); }
-    function show(key, kb) { var nl = top === la ? lb : la; nl.style.backgroundImage = IMG[key] ? "url(" + IMG[key] + ")" : ""; nl.className = "sty-im"; fx.className = "sty-fx"; void nl.offsetWidth; nl.className = "sty-im on kb" + kb; fx.className = "sty-fx kb" + kb; top.classList.remove("on"); top = nl; }
+    function show(key, kb) { var nl = top === la ? lb : la; nl.style.backgroundImage = IMG[key] ? "url(" + IMG[key] + ")" : ""; nl.style.transition = ""; nl.className = "sty-im"; fx.className = "sty-fx"; pr.className = "sty-pr"; pt.className = "sty-pt"; pt.innerHTML = ""; void nl.offsetWidth; nl.className = "sty-im on kb" + kb; fx.className = "sty-fx kb" + kb; pr.className = "sty-pr kb" + kb; pt.className = "sty-pt kb" + kb; top.classList.remove("on"); top = nl; cam = kb; }
+    /* change the picture inside a scene with no cut and no dip to black: the new one fades in over the old one (still camera only) */
+    function swap(key) {
+      var nl = top === la ? lb : la, old = top; nl.style.backgroundImage = IMG[key] ? "url(" + IMG[key] + ")" : "";
+      if (nl === lb) { nl.className = "sty-im kb" + cam; void nl.offsetWidth; nl.className = "sty-im on kb" + cam; later(function () { if (top === nl) old.className = "sty-im kb" + cam; }, 950); }
+      else { nl.style.transition = "none"; nl.className = "sty-im on kb" + cam; void nl.offsetWidth; nl.style.transition = ""; old.className = "sty-im kb" + cam; }
+      top = nl;
+    }
     /* the tail: drawn inside the bubble, from its nearest edge to the point "to" beside the speaker's mouth */
     function tail() {
       var old = bub.querySelector("svg"), s2 = now; if (old) bub.removeChild(old); if (!s2 || !s2.to) return;
@@ -1450,20 +1475,37 @@ function topic(T) {
     /* one picture: the narrator reads, then the speaker talks (or the other way round), then next() */
     function part(s2, lead, next) {
       var a = function (f) { narr(s2, f); }, b = function (f) { if (s2.say) say(s2, f); else f("none"); }, sayFirst = s2.first === "say", one = sayFirst ? b : a, two = sayFirst ? a : b; pic = s2;
-      later(function () { one(fin(function (h1) { later(function () { two(fin(function (h2) { if (next) next(h1, h2); })); }, h1 === "end" ? 350 : sayFirst ? 1500 : 400); })); }, lead);
+      later(function () { one(fin(function (h1) { var gap = h1 === "end" ? 350 : sayFirst ? 1500 : 400; if (s2.hold && !sayFirst) gap = Math.max(gap, s2.hold * 1000 - (Date.now() - t0)); later(function () { two(fin(function (h2) { if (next) next(h1, h2); })); }, gap); })); }, lead);
     }
     function speak(s2, then) { if (!voice.has(s2.snd)) { if (then) then("none"); return; } voice.play(s2.snd, function (how) { bub.classList.toggle("talk", how === "play"); if (then) then(how); }); }
     function say(s2, then) {
       if (!s2.say) return; now = s2; bub.className = "sty-say" + (s2.shout ? " shout" : "") + (s2.think ? " think" : ""); bub.innerHTML = "<span>" + s2.say + "</span>";
       bub.style.top = s2.at[1] + "%"; if (s2.at[2] === "r") { bub.style.left = "auto"; bub.style.right = (100 - s2.at[0]) + "%"; } else { bub.style.right = "auto"; bub.style.left = s2.at[0] + "%"; }
+      if (s2.sayImg) { swap(s2.sayImg); stage.classList.remove("jolt"); void stage.offsetWidth; stage.classList.add("jolt"); }
       tail(); void bub.offsetWidth; bub.classList.add("on"); speak(s2, then);
     }
     function hush() { voice.stop(); now = null; bub.className = "sty-say"; capw.classList.remove("talk"); }
     function go(i) {
       timers.forEach(clearTimeout); timers = []; hush(); k = clamp(i, 0, n - 1); far = Math.max(far, k); var sc = sy.scenes[k];
       show(sc.img, sc.kb == null ? k % 4 : sc.kb); fx.innerHTML = ""; bub.innerHTML = ""; tag.textContent = sc.when || "";
-      function extras(s2) { fx.innerHTML = ""; (s2.sparks || []).forEach(function (p, j) { var e = H("i", "sp", null, fx); e.style.left = p[0] + "%"; e.style.top = p[1] + "%"; e.style.animationDelay = (j * 0.37 % 1.5) + "s"; }); (s2.drops || []).forEach(function (p, j) { var e = H("i", "dr", null, fx); e.style.left = p[0] + "%"; e.style.top = p[1] + "%"; e.style.animationDelay = (j * 0.23 % 1.1) + "s"; }); }
+      function extras(s2) { fx.innerHTML = ""; (s2.sparks || []).forEach(function (p, j) { var e = H("i", "sp", null, fx); e.style.left = p[0] + "%"; e.style.top = p[1] + "%"; e.style.animationDelay = (j * 0.37 % 1.5) + "s"; }); (s2.rings || []).forEach(function (p) { var e = H("i", "rg", null, fx); e.style.left = p[0] + "%"; e.style.top = p[1] + "%"; }); (s2.drops || []).forEach(function (p, j) { var e = H("i", "dr", null, fx); e.style.left = p[0] + "%"; e.style.top = p[1] + "%"; e.style.animationDelay = (j * 0.23 % 1.1) + "s"; }); }
       extras(sc);
+      /* a scene that moves: cut-out props, and beats that move them, change the picture and switch the effects */
+      pr.innerHTML = ""; props = {}; t0 = Date.now(); stage.classList.remove("jolt");
+      (sc.props || []).forEach(function (q) { props[q.id] = [["win", q.air], ["win wet", q.wet]].map(function (w) { var d = H("div", w[0], null, pr), im = H("img", "", null, d); d.style.webkitClipPath = d.style.clipPath = w[1]; im.alt = ""; im.src = IMG[q.img] || ""; im.style.left = q.x + "%"; im.style.width = q.w + "%"; im.style.top = q.top + "%"; return im; }); });
+      (sc.beats || []).forEach(function (b) { later(function () {
+        if (b.move) Object.keys(b.move).forEach(function (id) { (props[id] || []).forEach(function (im) { im.style.transition = "top " + (b.dur || 1) + "s " + (b.ease || "ease-in-out"); im.style.top = b.move[id] + "%"; }); });
+        (b.hide || []).forEach(function (id) { (props[id] || []).forEach(function (im) { im.style.transition = "opacity .7s ease"; im.style.opacity = 0; }); });
+        if (b.patch) {
+          var d = H("div", "sty-pa" + (b.wipe != null ? " wipe" : ""), null, pt), dur = b.dur || 1.3; d.style.backgroundImage = IMG[b.patch] ? "url(" + IMG[b.patch] + ")" : "";
+          if (b.mask) d.style.webkitMaskImage = d.style.maskImage = b.mask;
+          if (b.wipe != null) { d.style.setProperty("--p0", ((192 - b.wipe) / 2) + "%"); d.style.setProperty("--d", dur + "s"); }
+          void d.offsetWidth; d.classList.add("on");
+          /* arrived: the same picture goes underneath in one step, then the patches come off; nothing is seen to change */
+          if (b.commit) later(function () { top.style.backgroundImage = d.style.backgroundImage; pr.innerHTML = ""; later(function () { pt.innerHTML = ""; }, 400); }, dur * 1000 + 150);
+        }
+        if (b.fx) extras(b.fx);
+      }, b.at * 1000); });
       /* two pictures in one scene: everything about the first is heard in full before the picture changes */
       part(sc, 500, sc.then ? function (h1, h2) { later(function () { hush(); show(sc.then.img, 4); extras(sc.then); part(sc.then, 1000, null); }, h2 === "end" ? 600 : (sc.then.after || 2200) - 900); } : null);
       cap.innerHTML = "<small>Scene " + (k + 1) + " of " + n + "</small><b>" + sc.h + "</b><p>" + sc.t + "</p>";
