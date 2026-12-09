@@ -936,6 +936,7 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .s3-warn{justify-self:start;background:#d5261c;color:#fff;font-weight:800;border-radius:8px;padding:5px 10px;font-size:12.5px;animation:s3blink 1s steps(2,start) infinite}
 @keyframes s3blink{to{opacity:.45}}
 .s3-tag i{font-style:normal;font-weight:800}.s3-tag i.safe{color:#0b7a43}.s3-tag i.hard{color:#b45309}.s3-tag i.splat{color:#d5261c}
+.s3-zb{cursor:pointer}.s3-zb:hover rect,.s3-zb:focus rect{fill:#eef2f7}.s3-zb:focus{outline:none}.s3-zb:focus-visible rect{stroke:#0b2545;stroke-width:2}
 </style>
 </head>
 <body>
@@ -1118,6 +1119,7 @@ function graph(svg, o) {
     var q = p.concat([[p[p.length - 1][0], G.ymin], [p[0][0], G.ymin]]); set(item(id, "polygon", {}), { points: pts(q), fill: color, opacity: 0.22 }); };
   G.dot = function (id, x, y, color, r) { set(item(id, "circle", {}), { cx: G.X(x), cy: clamp(G.Y(y), o.y, o.y + o.h), r: r || 5, fill: color, stroke: "#fff", "stroke-width": 1.5 }); };
   G.clear = function () { plots.innerHTML = ""; items = {}; };
+  G.plots = plots; /* lets an activity clip or style the plotted lines */
   G.axes(G.xmax, G.ymax);
   return G;
 }
@@ -7036,7 +7038,7 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
     { t: "Open the parachutes in time and land both skydivers safely, at 7 m/s or less.", ok: function (s) { return s.safe; } }],
   mount: function (c) {
     var st = { air: true, chute: 0, open: false, t: 0, run: false, openT: null, msg: "", flow: true, arrows: true, res: true, follow: 0, noAir: false,
-      J: [{ m: 50 }, { m: 100 }], get term1() { return st.J[0].term1 && st.J[1].term1; }, get term2() { return st.J[0].term2 && st.J[1].term2; }, get safe() { return st.J[0].land === "safe" && st.J[1].land === "safe"; }, ff: 3 };
+      J: [{ m: 50 }, { m: 100 }], get term1() { return st.J[0].term1 && st.J[1].term1; }, get term2() { return st.J[0].term2 && st.J[1].term2; }, get safe() { return st.J[0].land === "safe" && st.J[1].land === "safe"; }, ff: 3, zoom: null };
     function clear() { st.J.forEach(function (j) { j.v = 0; j.s = 0; j.hist = [[0, 0]]; j.term1 = j.term2 = false; j.down = false; j.land = null; j.hitV = 0; j.landAt = 0; }); st.ff = 3; }
     clear();
     function area() { var x = clamp((st.chute * 4.5 - 1.5) / 3, 0, 1); return x * x; } /* 1.5 s out of the bag, then 3 s to fill */
@@ -7046,6 +7048,22 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
     /* the right-hand graph and the 3D box on the left */
     var svg = c.svg; S("rect", { x: 0, y: 0, width: 400, height: 470, fill: "#9cc3e8" }, svg); S("rect", { x: 400, y: 0, width: 320, height: 470, fill: "#fff" }, svg);
     var G = U.graph(svg, { x: 462, y: 70, w: 230, h: 300, xl: "time / s", yl: "speed / m/s", xmax: 60, ymax: 70, title: "speed–time" });
+    /* zoom the time axis: − / + step through fixed windows from 0 s, "Whole jump" goes back to the automatic axis */
+    var ZS = [15, 30, 60, 120, 300, 600, 900, 1200, 1500], AUTO = [60, 120, 180, 300, 600, 900, 1200, 1500], cid = "s3clip" + Math.random().toString(36).slice(2, 8);
+    S("rect", { x: 461, y: 64, width: 233, height: 310 }, S("clipPath", { id: cid }, S("defs", {}, svg))); G.plots.setAttribute("clip-path", "url(#" + cid + ")");
+    function autoX() { return AUTO.filter(function (x) { return x >= st.t; })[0] || TMAX; }
+    function setX() { var nx = st.zoom || autoX(); if (nx !== G.xmax) G.axes(nx, 70); }
+    function zoom(d) { var cur = G.xmax, a = autoX();
+      if (d === 0) st.zoom = null;
+      else if (d > 0) st.zoom = ZS.filter(function (x) { return x < cur; }).pop() || ZS[0];
+      else { var nx = ZS.filter(function (x) { return x > cur; })[0]; st.zoom = !nx || nx >= a ? null : nx; }
+      draw(); }
+    function zb(x, w, label, title, d) {
+      var b = S("g", { transform: "translate(" + x + ",38)", class: "s3-zb", role: "button", tabindex: 0, "aria-label": title }, svg); S("title", { text: title }, b);
+      S("rect", { width: w, height: 22, rx: 7, fill: "#fff", stroke: "#98a2b3" }, b); S("text", { x: w / 2, y: 15.5, "text-anchor": "middle", class: "lbl", text: label }, b);
+      b.addEventListener("click", function () { zoom(d); }); b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zoom(d); } }); return b;
+    }
+    zb(586, 26, "+", "Zoom in: a shorter time", 1); zb(616, 26, "−", "Zoom out: a longer time", -1); zb(646, 50, "Whole", "Show the whole jump", 0);
     var leg = [0, 1].map(function (n) { var t = S("text", { x: 470 + n * 112, y: 30, class: "lbl", fill: COL[n] }, svg); return t; });
     var opl = S("text", { class: "sm", fill: "#5b6472", "font-weight": 700, opacity: 0 }, svg), ends = [0, 1].map(function (n) { return S("text", { class: "sm", fill: COL[n], "font-weight": 800, opacity: 0 }, svg); });
     var stage = svg.parentNode; stage.classList.add("has3d");
@@ -7133,10 +7151,10 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
       cap.textContent = st.msg ? st.msg : !st.run && st.t === 0 ? "Ready to jump" : dn.length ? st.J.map(function (j, n) { return !j.down ? "" : NAME[n] + ": " + (j.land === "safe" ? "safe landing" : j.land === "hard" ? "hard landing, could be hurt" : "SPLAT!") + " at " + sig(j.hitV, 3) + " m/s"; }).filter(Boolean).join(" · ") : "";
       cap.style.display = cap.textContent ? "" : "none";
       leg.forEach(function (t, n) { t.textContent = "● " + NAME[n] + " " + st.J[n].m + " kg"; });
-      if (st.t > G.xmax) { var nx = [120, 180, 300, 600, 900, 1200, 1500].filter(function (x) { return x >= st.t; })[0] || TMAX; G.axes(nx, 70); }
+      setX();
       st.J.forEach(function (j, n) { G.line("v" + n, j.hist, COL[n], 3); G.dot("d" + n, st.t, j.v, COL[n]);
-        if (st.t > 3) { set(ends[n], { x: clamp(G.X(st.t) + 6, 0, 700), y: G.Y(Math.min(j.v, 70)) + (n === 0 && Math.abs(st.J[0].v - st.J[1].v) < 3 ? 12 : -4), opacity: 1 }); ends[n].textContent = NAME[n]; } else ends[n].setAttribute("opacity", 0); });
-      if (st.openT === null) { G.line("op", [], "#98a2b3", 1.5); opl.setAttribute("opacity", 0); } else { G.line("op", [[st.openT, 0], [st.openT, 70]], "#98a2b3", 1.5, "5 4"); set(opl, { x: G.X(st.openT) + 4, y: G.Y(66), opacity: 1 }); opl.textContent = "parachutes open"; }
+        ends[n].style.display = st.t > 3 && st.t <= G.xmax && !j.down ? "" : "none"; if (st.t > 3 && st.t <= G.xmax && !j.down) { set(ends[n], { x: clamp(G.X(st.t) + 6, 0, 700), y: G.Y(Math.min(j.v, 70)) + (n === 0 && Math.abs(st.J[0].v - st.J[1].v) < 3 ? 12 : -4), opacity: 1 }); ends[n].textContent = NAME[n]; } else ends[n].setAttribute("opacity", 0); });
+      opl.style.display = st.openT === null || st.openT > G.xmax ? "none" : ""; if (st.openT === null || st.openT > G.xmax) { G.line("op", [], "#98a2b3", 1.5); opl.setAttribute("opacity", 0); } else { G.line("op", [[st.openT, 0], [st.openT, 70]], "#98a2b3", 1.5, "5 4"); var ox = G.X(st.openT), rt = ox > 590; set(opl, { x: rt ? ox - 4 : ox + 4, "text-anchor": rt ? "end" : "start", y: G.Y(66), opacity: 1 }); opl.textContent = "parachutes open"; }
       var tA = Math.abs(fA.a) < 0.1 && st.J[0].v > 1, tB = Math.abs(fB.a) < 0.1 && st.J[1].v > 1, va = sig(st.J[0].v, 3), vb = sig(st.J[1].v, 3), heavy = st.J[0].m === st.J[1].m ? -1 : st.J[0].m > st.J[1].m ? 0 : 1;
       var stageT = !st.run && st.t === 0 ? "Two skydivers jump together. " + (heavy < 0 ? "They have the same mass." : NAME[heavy] + " is heavier.") + " Press <b>Jump</b> and watch both speed–time graphs."
         : !st.air ? "With no air resistance, the only force is weight, so both accelerate at <b>9.8 m/s²</b> whatever their mass: the two lines are on top of each other." + (st.J[0].down ? " They hit the ground at about <b>" + sig(st.J[0].hitV, 2) + " m/s</b>! Air resistance is what keeps a real skydive safe." : "")
@@ -7152,7 +7170,7 @@ SIM.skydiver = { id: "skydiver", title: "Two skydivers and terminal velocity", v
       if (html !== c.out._h) { c.out.innerHTML = html; c.out._h = html; }
     }
     function land(j) { j.hitV = j.v; j.land = !st.air || j.v > HARD ? "splat" : j.v > SAFE ? "hard" : "safe"; j.hist.push([st.t, j.v], [st.t, 0]); j.v = 0; j.down = true; j.landAt = performance.now(); }
-    function reset() { G.axes(60, 70); st.t = 0; st.chute = 0; st.open = false; st.run = false; st.openT = null; st.msg = ""; clear(); if (W3) W3.aim(); draw(); }
+    function reset() { st.zoom = null; G.axes(60, 70); st.t = 0; st.chute = 0; st.open = false; st.run = false; st.openT = null; st.msg = ""; clear(); if (W3) W3.aim(); draw(); }
 
     U.slider(c.panel, { label: "Mass of skydiver A", min: 50, max: 110, step: 5, value: 50, unit: "kg" }, function (x) { st.J[0].m = x; draw(); });
     U.slider(c.panel, { label: "Mass of skydiver B", min: 50, max: 110, step: 5, value: 100, unit: "kg" }, function (x) { st.J[1].m = x; draw(); });

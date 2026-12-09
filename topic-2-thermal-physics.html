@@ -936,6 +936,7 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .s3-warn{justify-self:start;background:#d5261c;color:#fff;font-weight:800;border-radius:8px;padding:5px 10px;font-size:12.5px;animation:s3blink 1s steps(2,start) infinite}
 @keyframes s3blink{to{opacity:.45}}
 .s3-tag i{font-style:normal;font-weight:800}.s3-tag i.safe{color:#0b7a43}.s3-tag i.hard{color:#b45309}.s3-tag i.splat{color:#d5261c}
+.s3-zb{cursor:pointer}.s3-zb:hover rect,.s3-zb:focus rect{fill:#eef2f7}.s3-zb:focus{outline:none}.s3-zb:focus-visible rect{stroke:#0b2545;stroke-width:2}
 </style>
 </head>
 <body>
@@ -1118,6 +1119,7 @@ function graph(svg, o) {
     var q = p.concat([[p[p.length - 1][0], G.ymin], [p[0][0], G.ymin]]); set(item(id, "polygon", {}), { points: pts(q), fill: color, opacity: 0.22 }); };
   G.dot = function (id, x, y, color, r) { set(item(id, "circle", {}), { cx: G.X(x), cy: clamp(G.Y(y), o.y, o.y + o.h), r: r || 5, fill: color, stroke: "#fff", "stroke-width": 1.5 }); };
   G.clear = function () { plots.innerHTML = ""; items = {}; };
+  G.plots = plots; /* lets an activity clip or style the plotted lines */
   G.axes(G.xmax, G.ymax);
   return G;
 }
