@@ -451,7 +451,10 @@ button.pin{position:absolute;z-index:2;transform:translate(-50%,-28px);display:f
 @keyframes pinPulse{0%{transform:scale(.86);opacity:1}100%{transform:scale(1.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pin.next .pin-ring::before{animation:none;opacity:.8}}
 .wcar{position:absolute;z-index:4;width:64px;height:46px;transform:translate(-50%,-82%);pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
-.wcar svg{display:block;width:100%;height:100%;transform-origin:50% 80%;transition:transform .12s linear}
+.wcar svg,.wcar>span{display:block;width:100%;height:100%;transform-origin:50% 80%;transition:transform .12s linear}
+.wcar.kart{width:74px;height:60px;transform:translate(-50%,-86%)}
+.wcar img{display:block;width:100%;height:100%;object-fit:contain}
+.wcar.go img{animation:carBob .2s ease-in-out infinite alternate}
 .wcar.go svg .wh{animation:carBob .22s ease-in-out infinite alternate}
 @keyframes carBob{to{transform:translateY(-1.2px)}}
 .wmap-in{transition:transform .82s cubic-bezier(.55,0,.8,.2)}
@@ -460,7 +463,7 @@ button.pin{position:absolute;z-index:2;transform:translate(-50%,-28px);display:f
 .wmap::after{content:"";position:absolute;inset:0;z-index:6;background:#fbf7ec;opacity:0;pointer-events:none}
 .wmap.zoom::after{animation:mapFade .82s ease-in forwards}
 @keyframes mapFade{0%,55%{opacity:0}100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.wmap-in{transition:none}.wcar.go svg .wh{animation:none}}
+@media (prefers-reduced-motion:reduce){.wmap-in{transition:none}.wcar.go svg .wh,.wcar.go img{animation:none}}
 .wm-panel{margin:14px 0 4px;border:1px solid var(--line);border-radius:20px;padding:16px 18px 12px;background:#fff;box-shadow:0 3px 0 var(--edge)}
 .wm-h{display:flex;gap:14px;align-items:flex-start}
 .wm-no{flex:none;display:grid;place-items:center;min-width:56px;height:40px;padding:0 10px;border-radius:999px;background:var(--oc);color:#fff;font-weight:800;font-size:15px}
@@ -876,7 +879,7 @@ table.pt{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-n
 /* a number box that just refused a letter */
 input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-shadow:0 0 0 3px rgba(200,60,60,.18)!important}
 @keyframes numNo{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
-@media (max-width:640px){.wcar{width:40px;height:29px}}
+@media (max-width:640px){.wcar{width:40px;height:29px}.wcar.kart{width:48px;height:39px}}
 /* KaTeX draws its root signs as small SVGs: keep the picture rules above off them */
 .katex svg{display:block!important;position:absolute;width:100%!important;height:inherit!important;background:none!important;border:0!important;box-shadow:none!important;margin:0!important;fill:currentColor;stroke:currentColor}
 .katex{white-space:nowrap;font-size:1.1em}
@@ -1412,12 +1415,12 @@ function topic(T) {
     var ids = subs.map(function (x) { return x.id; }), CK = "car" + c.n, car = null, carAt = null, busy = null, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (mp.road && mp.stops) {
       carAt = LS.get(CK, null); if (ids.indexOf(carAt) < 0) carAt = nx.id;
-      car = H("div", "wcar", CAR, inner); car.setAttribute("aria-hidden", "true"); park(carAt);
+      car = H("div", "wcar" + (IMG.kart ? " kart" : ""), IMG.kart ? '<span><img src="' + IMG.kart + '" alt=""></span>' : CAR, inner);   /* the kart GPT drew (t1-kart.png), or the drawn one */ car.setAttribute("aria-hidden", "true"); park(carAt);
       var was = subById(carAt), ahead = ids.indexOf(nx.id) > ids.indexOf(carAt);
       if (was && complete(was) && ahead && !still) setTimeout(function () { if (car.isConnected && !busy) travel(nx, false); }, 650);
       else if (was && complete(was) && ahead) park(nx.id);
     }
-    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0, a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-32, Math.min(32, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
+    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0, a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
     function park(id) { carAt = id; LS.set(CK, id); var q = mp.stops[id]; if (q) place(q[0], q[1]); }
     function route(a, b) {   /* the shortest way from place a to place b over the traced roads (points that appear in two roads join them) */
       var G = {}, K = function (p) { return p[0] + "," + p[1]; }, P = {};
@@ -1435,7 +1438,7 @@ function topic(T) {
       var to = s.id, done = false;
       function arrive() { if (done) return; done = true; park(to); car.classList.remove("go"); if (enter) zoom(s, then); else busy = null; }
       if (carAt === to) { arrive(); return; }
-      var path = S("path", { d: smoothD(route(carAt, to)), fill: "none", stroke: "none" }, road), L = path.getTotalLength(), T = Math.max(800, Math.min(3200, L / 72 * 1000)), t0 = null, raf = 0;
+      var path = S("path", { d: smoothD(route(carAt, to)), fill: "none", stroke: "none" }, road), L = path.getTotalLength(), T = Math.max(1600, Math.min(6400, L / 36 * 1000)), t0 = null, raf = 0;
       car.classList.add("go");
       function step(now) { if (done) return; if (t0 == null) t0 = now; var u = Math.min(1, (now - t0) / T), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, d = e * L, p = path.getPointAtLength(d), q = path.getPointAtLength(Math.min(L, d + 1.5)), o = d + 1.5 > L ? path.getPointAtLength(Math.max(0, d - 1.5)) : p;
         if (d + 1.5 > L) place(p.x / 3, p.y / 2, p.x - o.x, p.y - o.y); else place(p.x / 3, p.y / 2, q.x - p.x, q.y - p.y);
