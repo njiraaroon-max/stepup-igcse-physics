@@ -219,7 +219,7 @@ a.tile.next::before{content:attr(data-badge);position:absolute;top:-11px;left:18
 .pic-tex{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:rgba(30,35,29,.9);color:#f2d45c;border-radius:999px;padding:.1em .75em .22em;line-height:1.25;pointer-events:none}
 .pic-tex .katex{font-size:1.08em}
 .pic figcaption b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;margin-bottom:3px;color:var(--ink)}
-.pic figcaption span{color:#4f5349;font-size:14.5px}
+.pic figcaption>span{color:#4f5349;font-size:14.5px}
 .leaf-foot{display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:16px;border-top:1.5px dashed var(--line)}
 .leaf-foot .turn{min-width:108px}
 .leaf-foot .dots{flex:1;display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
@@ -570,8 +570,8 @@ main h2.st-h{font-size:clamp(24px,3.1vw,31px);font-weight:800;letter-spacing:-.0
 .step .pics.one .pic{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
 .step .pics.one figcaption{padding:18px 22px}
 .step .pics.one figcaption b{font-size:21px;margin-bottom:6px}
-.step .pics.one figcaption span{font-size:16.5px;line-height:1.5}
-.step .pic figcaption span{font-size:15.5px}
+.step .pics.one figcaption>span{font-size:16.5px;line-height:1.5}
+.step .pic figcaption>span{font-size:15.5px}
 .step .blk.act{margin:0}
 .step .blk.act.same .card>h3{display:none}
 .qk{max-width:880px;margin:18px 0 0;background:#fbfaf3;border:1.5px solid var(--line);border-left:6px solid var(--sun-deep);border-radius:20px;padding:14px 18px 16px}
@@ -605,7 +605,7 @@ button.ao.wrong{background:var(--bad-soft);border-color:#e3a99c;color:var(--bad-
 .wl-img em{position:absolute;left:10px;bottom:10px;font-style:normal;background:rgba(30,35,29,.92);color:var(--sun);font-weight:800;font-size:14.5px;border-radius:999px;padding:3px 12px}
 .wl figcaption{padding:11px 15px 14px}
 .wl figcaption>b{display:block;font-size:16.5px;font-weight:800;margin-bottom:2px}
-.wl figcaption span{font-size:14.5px;color:#4f5349;line-height:1.45}
+.wl figcaption>span{font-size:14.5px;color:#4f5349;line-height:1.45}
 .why-story{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);margin-top:14px;background:var(--night);color:#fff;border-radius:20px;overflow:hidden}
 .ws-img{min-height:158px;background:#3a2a22 center/cover no-repeat}
 .ws-t{padding:16px 22px;align-self:center}
@@ -723,7 +723,7 @@ a:hover>.mi{transform:rotate(-10deg) scale(1.08)}
 .pic-fill .ty label{flex-basis:100%}
 .ty .u{white-space:nowrap}
 .pic-fill.ok,.pic-fill:has(.ty.ok){background:var(--ok-soft);border-color:#b9dcc5}
-.pic figcaption .pic-fill span,.pic figcaption .pic-fill label{font-size:16px;color:var(--ink)}
+.pic figcaption .pic-fill span.u,.pic figcaption .pic-fill label{font-size:16px;color:var(--ink)}
 .pic figcaption .pic-fill .ty-fb{font-size:14.5px}
 .pic figcaption .pic-fill .ty-fb.ok{color:var(--ok-deep)}.pic figcaption .pic-fill .ty-fb.bad{color:var(--bad-deep)}
 
@@ -883,6 +883,7 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 /* KaTeX draws its root signs as small SVGs: keep the picture rules above off them */
 .katex svg{display:block!important;position:absolute;width:100%!important;height:inherit!important;background:none!important;border:0!important;box-shadow:none!important;margin:0!important;fill:currentColor;stroke:currentColor}
 .katex{white-space:nowrap;font-size:1.1em}
+/* KaTeX sizes its own pieces (a square is smaller than the number): page rules must not give its spans a fixed size */
 </style>
 </head>
 <body>
