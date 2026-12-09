@@ -444,6 +444,17 @@ button.pin{position:absolute;z-index:2;transform:translate(-50%,-28px);display:f
 .pin.next .pin-ring::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid #ffd84a;animation:pinPulse 1.7s ease-out infinite}
 @keyframes pinPulse{0%{transform:scale(.86);opacity:1}100%{transform:scale(1.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pin.next .pin-ring::before{animation:none;opacity:.8}}
+.wcar{position:absolute;z-index:4;width:64px;height:46px;transform:translate(-50%,-82%);pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.wcar svg{display:block;width:100%;height:100%;transform-origin:50% 80%;transition:transform .12s linear}
+.wcar.go svg .wh{animation:carBob .22s ease-in-out infinite alternate}
+@keyframes carBob{to{transform:translateY(-1.2px)}}
+.wmap-in{transition:transform .82s cubic-bezier(.55,0,.8,.2)}
+.wmap.zoom .wmap-in{transform:translateY(-50%) scale(3.4)}
+.wmap.zoom .wmap-t,.wmap.zoom .wmap-p,.wmap.zoom .pin-t,.wmap.zoom .pin>em{opacity:0;transition:opacity .25s}
+.wmap::after{content:"";position:absolute;inset:0;z-index:6;background:#fbf7ec;opacity:0;pointer-events:none}
+.wmap.zoom::after{animation:mapFade .82s ease-in forwards}
+@keyframes mapFade{0%,55%{opacity:0}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.wmap-in{transition:none}.wcar.go svg .wh{animation:none}}
 .wm-panel{margin:14px 0 4px;border:1px solid var(--line);border-radius:20px;padding:16px 18px 12px;background:#fff;box-shadow:0 3px 0 var(--edge)}
 .wm-h{display:flex;gap:14px;align-items:flex-start}
 .wm-no{flex:none;display:grid;place-items:center;min-width:56px;height:40px;padding:0 10px;border-radius:999px;background:var(--oc);color:#fff;font-weight:800;font-size:15px}
@@ -859,6 +870,7 @@ table.pt{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-n
 /* a number box that just refused a letter */
 input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-shadow:0 0 0 3px rgba(200,60,60,.18)!important}
 @keyframes numNo{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+@media (max-width:640px){.wcar{width:40px;height:29px}}
 </style>
 </head>
 <body>
@@ -1357,7 +1369,9 @@ function topic(T) {
     wrap.style.setProperty("--oc", c.color); inner.style.backgroundImage = "url(" + IMG[mp.img] + ")";
     H("div", "wmap-t", "<b>" + c.n + "</b><div><small>Chapter " + c.n + "</small><h2>" + c.title + "</h2></div>", wrap);
     var road = S("svg", { viewBox: "0 0 300 200", preserveAspectRatio: "none", class: "wmap-road", "aria-hidden": "true" }, inner);
-    subs.forEach(function (s, i) { if (!i) return; var a = mp.pins[subs[i - 1].id], b = mp.pins[s.id], x1 = a[0] * 3, y1 = a[1] * 2, x2 = b[0] * 3, y2 = b[1] * 2; S("path", { d: "M" + x1 + "," + y1 + "Q" + (x1 + x2) / 2 + "," + ((y1 + y2) / 2 + 26) + " " + x2 + "," + y2, class: complete(subs[i - 1]) ? "on" : "" }, road); });
+    /* with traced roads (map.road: one list of [x%, y%] points from each place to the next, map.stops: where the car parks) the route follows the painted roads */
+    if (mp.road) subs.forEach(function (s, i) { if (i && mp.road[i - 1]) S("path", { d: smoothD(mp.road[i - 1]), class: complete(subs[i - 1]) ? "on" : "" }, road); });
+    else subs.forEach(function (s, i) { if (!i) return; var a = mp.pins[subs[i - 1].id], b = mp.pins[s.id], x1 = a[0] * 3, y1 = a[1] * 2, x2 = b[0] * 3, y2 = b[1] * 2; S("path", { d: "M" + x1 + "," + y1 + "Q" + (x1 + x2) / 2 + "," + ((y1 + y2) / 2 + 26) + " " + x2 + "," + y2, class: complete(subs[i - 1]) ? "on" : "" }, road); });
     subs.forEach(function (s) { stations(s).forEach(function (o) { tot++; if (o.done) got++; }); });
     H("div", "wmap-p", "<span>Explored <b>" + got + "</b> of " + tot + ' steps</span><div class="bar"><i style="width:' + Math.round(100 * got / tot) + '%"></i></div>', wrap);
     var panel = H("div", "wm-panel", null, leaf); panel.style.setProperty("--oc", c.color);
@@ -1378,10 +1392,73 @@ function topic(T) {
       var xy = mp.pins[s.id], p = pct(s), fin = complete(s), C = 2 * Math.PI * 21, m = M(s);
       var b = H("button", "pin" + (fin ? " done" : "") + (s === nx && !fin ? " next" : ""), (s === nx && !fin ? "<em>" + (p ? "Carry on" : "Start here") + "</em>" : "") + '<span class="pin-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="21"/><circle cx="26" cy="26" r="21" class="v" stroke-dasharray="' + (C * p / 100).toFixed(1) + " " + C.toFixed(1) + '"/></svg><b>' + m.no + '</b></span><span class="pin-t">' + (mp.names && mp.names[s.id] ? "<small>" + mp.names[s.id] + "</small>" : "") + "<strong>" + m.title + "</strong>" + starsHTML(s) + "</span>", inner);
       b.type = "button"; b.style.left = xy[0] + "%"; b.style.top = xy[1] + "%"; b.setAttribute("aria-label", m.no + " " + m.title + ", " + p + "% done"); pins[s.id] = b;
-      b.addEventListener("click", function () { if (sel === s) go(resume(s).slice(1)); else pick(s); });
+      b.addEventListener("click", function () { if (sel === s) travel(s, true, function () { go(resume(s).slice(1)); }); else { pick(s); travel(s, false); } });
     });
     pick(nx);
+    /* ----- the car: tap a place and it drives there along the roads; Enter (or a second tap) zooms into the place and opens the lesson.
+       Tapping during a drive or a zoom skips to the end. After a lesson is finished, the car drives on to the next place by itself. ----- */
+    var ids = subs.map(function (x) { return x.id; }), CK = "car" + c.n, car = null, carAt = null, busy = null, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (mp.road && mp.stops) {
+      carAt = LS.get(CK, null); if (ids.indexOf(carAt) < 0) carAt = nx.id;
+      car = H("div", "wcar", CAR, inner); car.setAttribute("aria-hidden", "true"); park(carAt);
+      var was = subById(carAt), ahead = ids.indexOf(nx.id) > ids.indexOf(carAt);
+      if (was && complete(was) && ahead && !still) setTimeout(function () { if (car.isConnected && !busy) travel(nx, false); }, 650);
+      else if (was && complete(was) && ahead) park(nx.id);
+    }
+    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0, a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-32, Math.min(32, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
+    function park(id) { carAt = id; LS.set(CK, id); var q = mp.stops[id]; if (q) place(q[0], q[1]); }
+    function route(a, b) {   /* the shortest way from place a to place b over the traced roads (points that appear in two roads join them) */
+      var G = {}, K = function (p) { return p[0] + "," + p[1]; }, P = {};
+      mp.road.forEach(function (r) { r.forEach(function (p, i) { var k = K(p); P[k] = p; G[k] = G[k] || {}; if (i) { var k0 = K(r[i - 1]), w = Math.hypot(p[0] - r[i - 1][0], (p[1] - r[i - 1][1]) / 1.5); G[k][k0] = w; G[k0][k] = w; } }); });
+      var A = K(mp.stops[a]), B = K(mp.stops[b]), dist = {}, prev = {}, todo = Object.keys(G); dist[A] = 0;
+      while (todo.length) { todo.sort(function (x, y) { return (dist[x] == null ? 1e9 : dist[x]) - (dist[y] == null ? 1e9 : dist[y]); }); var u = todo.shift(); if (dist[u] == null || u === B) break;
+        Object.keys(G[u]).forEach(function (v) { var d = dist[u] + G[u][v]; if (dist[v] == null || d < dist[v]) { dist[v] = d; prev[v] = u; } }); }
+      var out = [], k = B; while (k) { out.unshift(P[k]); if (k === A) break; k = prev[k]; }
+      return out[0] === P[A] ? out : [mp.stops[a], mp.stops[b]];
+    }
+    function travel(s, enter, then) {
+      if (!car) { if (then) then(); return; }
+      if (busy) { busy(); if (!enter) return; }
+      if (still) { park(s.id); if (then) then(); return; }
+      var to = s.id, done = false;
+      function arrive() { if (done) return; done = true; park(to); car.classList.remove("go"); if (enter) zoom(s, then); else busy = null; }
+      if (carAt === to) { arrive(); return; }
+      var path = S("path", { d: smoothD(route(carAt, to)), fill: "none", stroke: "none" }, road), L = path.getTotalLength(), T = Math.max(800, Math.min(3200, L / 72 * 1000)), t0 = null, raf = 0;
+      car.classList.add("go");
+      function step(now) { if (done) return; if (t0 == null) t0 = now; var u = Math.min(1, (now - t0) / T), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, d = e * L, p = path.getPointAtLength(d), q = path.getPointAtLength(Math.min(L, d + 1.5)), o = d + 1.5 > L ? path.getPointAtLength(Math.max(0, d - 1.5)) : p;
+        if (d + 1.5 > L) place(p.x / 3, p.y / 2, p.x - o.x, p.y - o.y); else place(p.x / 3, p.y / 2, q.x - p.x, q.y - p.y);
+        if (u < 1) raf = requestAnimationFrame(step); else { path.remove(); arrive(); } }
+      busy = function () { cancelAnimationFrame(raf); path.remove(); arrive(); };
+      raf = requestAnimationFrame(step);
+    }
+    function zoom(s, then) {
+      var xy = mp.pins[s.id], fin = false; inner.style.transformOrigin = xy[0] + "% " + xy[1] + "%"; wrap.classList.add("zoom");
+      function end() { if (fin) return; fin = true; busy = null; if (then) then(); }
+      busy = end; setTimeout(end, 820);
+    }
+    wrap.addEventListener("pointerdown", function (e) { if (busy && !e.target.closest(".pin")) busy(); });
+    /* every link on this page into one of these lessons goes by car */
+    leaf.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href^='#']"); if (!a || !car || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      var h = a.getAttribute("href").slice(1), s = subById(h.split("/")[0]); if (!s || ids.indexOf(s.id) < 0) return;
+      e.preventDefault(); e.stopPropagation(); travel(s, true, function () { go(h); });
+    });
+    if (car) window.IGCSE.mapCar = { at: function () { return carAt; }, busy: function () { return !!busy; }, pos: function () { return [parseFloat(car.style.left), parseFloat(car.style.top)]; } };   /* test hook */
   }
+  /* a smooth line through a list of [x%, y%] points, in the 300 x 200 box of the map (Catmull-Rom as cubic curves) */
+  function smoothD(P) {
+    var q = P.map(function (p) { return [p[0] * 3, p[1] * 2]; }), d = "M" + q[0][0] + "," + q[0][1];
+    for (var i = 0; i < q.length - 1; i++) { var a = q[i - 1] || q[i], b = q[i], c2 = q[i + 1], e = q[i + 2] || c2;
+      d += "C" + (b[0] + (c2[0] - a[0]) / 6).toFixed(2) + "," + (b[1] + (c2[1] - a[1]) / 6).toFixed(2) + " " + (c2[0] - (e[0] - b[0]) / 6).toFixed(2) + "," + (c2[1] - (e[1] - b[1]) / 6).toFixed(2) + " " + c2[0].toFixed(2) + "," + c2[1].toFixed(2); }
+    return d;
+  }
+  /* the little kart that drives round a chapter map (faces right; the colour follows the chapter) */
+  var CAR = '<svg viewBox="0 0 64 46"><ellipse cx="33" cy="41" rx="25" ry="4" fill="#000" opacity=".28"/>' +
+    '<path d="M3 15h9l2 6H5z" fill="#2b2f38"/><path d="M8 21v6" stroke="#2b2f38" stroke-width="2.4"/>' +
+    '<path d="M6 31l4-8 15-2 7-6h11l14 8 3 7c0 3-2 5-5 5H11c-3 0-5-2-5-4z" fill="var(--oc)" stroke="rgba(0,0,0,.45)" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '<path d="M12 29h41" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/><path d="M45 18l11 7" stroke="#fff" stroke-width="1.6" opacity=".5"/>' +
+    '<circle cx="34" cy="11" r="7" fill="#ffd84a" stroke="rgba(0,0,0,.45)" stroke-width="1.3"/><path d="M35 8.5h6a1.5 1.5 0 0 1 0 4.5h-6z" fill="#1f2a3a"/>' +
+    '<g class="wh"><circle cx="16" cy="35" r="7" fill="#1b1d22"/><circle cx="16" cy="35" r="2.8" fill="#aab3c0"/><circle cx="50" cy="35.5" r="6.4" fill="#1b1d22"/><circle cx="50" cy="35.5" r="2.6" fill="#aab3c0"/></g></svg>';
   function chapter(c, dir) {
     var leaf = turnLeaf(dir, "chap"), i = CH.indexOf(c), subs = c.subs.map(subById), nx = nextUp(subs) || subs[0], cs = 0, ct = 0;
     subs.forEach(function (s) { ct += missions(s).length; cs += starCount(s); });
