@@ -615,16 +615,31 @@ ol.plan-ls b small{display:block;font-size:12.5px;font-weight:650;color:var(--mu
 ul.recap{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px;max-width:860px}
 ul.recap.short{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 ul.recap li{position:relative;background:#fff;border:1px solid var(--line);border-radius:15px;padding:10px 15px 10px 46px;font-size:16px;line-height:1.45}
-ul.recap li{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
-ul.recap li::before{content:"";position:absolute;left:12px;top:9px;width:25px;height:25px;box-sizing:border-box;border-radius:50%;border:2.5px solid #b9b7a8;background:#fff;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;transition:background .15s,border-color .15s,transform .15s}
-ul.recap li:hover::before{border-color:var(--oc,var(--ok))}
-ul.recap li:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-ul.recap li.on{border-color:var(--oc,var(--ok));background:#fbfdfb}
-ul.recap li.on::before{content:"✓";background:var(--oc,var(--ok));border-color:var(--oc,var(--ok));animation:tickPop .28s ease}
+/* Summary lines the learner rates: Got it / Not sure / Don't get it yet */
+ul.recap.rate li{padding:12px 15px 12px 46px;transition:border-color .15s,background .15s}
+ul.recap.rate li::before{content:"";position:absolute;left:12px;top:11px;width:25px;height:25px;box-sizing:border-box;border-radius:50%;border:2.5px solid #c9c7b8;background:#fff;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+ul.recap.rate li.v1{border-color:var(--ok);background:#f7fbf8}
+ul.recap.rate li.v1::before{content:"✓";background:var(--ok);border-color:var(--ok);animation:tickPop .28s ease}
+ul.recap.rate li.v2{border-color:#d9a514;background:#fffbea}
+ul.recap.rate li.v2::before{content:"?";background:#d9a514;border-color:#d9a514;animation:tickPop .28s ease}
+ul.recap.rate li.v3{border-color:var(--bad);background:#fdf5f3}
+ul.recap.rate li.v3::before{content:"!";background:var(--bad);border-color:var(--bad);animation:tickPop .28s ease}
 @keyframes tickPop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.rc-b{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.rc-b button{font:inherit;font-size:14px;font-weight:700;padding:6px 13px;border-radius:999px;border:1.5px solid var(--edge);background:#fff;color:#3c4039;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s,color .15s}
+.rc-b button:hover{border-color:#9d9b8c}
+.rc-b button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.rc-b .rc-ok.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.rc-b .rc-so.on{background:#d9a514;border-color:#d9a514;color:#fff}
+.rc-b .rc-no.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.rc-go{display:none;margin-top:9px;font-size:14.5px;font-weight:700;color:var(--warn);text-decoration:none}
+.rc-go:hover{text-decoration:underline}
+ul.recap.rate li.v3 .rc-go{color:var(--bad)}
+ul.recap.rate li.v2 .rc-go,ul.recap.rate li.v3 .rc-go{display:inline-block}
+ul.recap.rate.short{grid-template-columns:1fr}
 .recap-n{margin:-8px 0 18px;font-size:14.5px;color:#565a50;max-width:860px}
-.recap-n.all{color:var(--oc,var(--ok))}
-@media (prefers-reduced-motion:reduce){ul.recap li.on::before{animation:none}}
+.recap-n.all{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){ul.recap.rate li::before{animation:none!important}}
 .go-prac{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;background:var(--night);color:#fff;border-radius:22px;padding:18px 22px;max-width:860px}
 .go-prac>div{flex:1;min-width:200px}
 .go-prac b{display:block;font-size:21px;font-weight:800;letter-spacing:-.01em}
@@ -1605,15 +1620,34 @@ function topic(T) {
         head(eye, P.parts[q.part]);
         var a1 = H("section", "blk act" + (P.parts[q.part] === q.sim.title ? " same" : ""), null, body); a1.setAttribute("data-i", cur); H("h3", "blk-h", "<i>▶</i>Try it", a1); host = a1; simCard(sub, q.sim); host = main;
       } else {
-        /* the learner ticks the lines: a line is ticked only when they say it makes sense (the teacher's idea, 2026-12-09). Ticks are kept; nothing is locked. */
-        head("Theory finished", "Summary"); H("p", "st-say", "Tick each line when it makes sense to you. If one does not, use the numbers above to go back to that part.", body);
-        var lines = bk.recap || (bk.cards || []).map(function (cd) { return "<b>" + cd.h + "</b>"; }), ul = H("ul", "recap" + (bk.recap ? "" : " short"), null, body), tally = H("p", "recap-n", "", body);
+        /* the learner rates each line: Got it / Not sure / Don't get it yet (the teacher's choice, 2026-12-09). Nothing is chosen for them; choices are kept.
+           A line that is not "Got it" offers the way back to its part: recapGo in the lesson names the part of each recap line; without recap, a line is a card title
+           and goes back to the page with that card. Old saves with 1 (ticked) read as "Got it". */
+        head("Theory finished", "Summary"); H("p", "st-say", "How sure are you about each line? If you are not sure, go back to that part before you practise.", body);
+        var cardLines = !bk.recap, lines = bk.recap || (bk.cards || []).map(function (cd) { return "<b>" + cd.h + "</b>"; }), ul = H("ul", "recap rate" + (cardLines ? " short" : ""), null, body), tally = H("p", "recap-n", "", body);
+        var LV = [["Got it", "ok"], ["Not sure", "so"], ["Don't get it yet", "no"]];
         tally.setAttribute("aria-live", "polite"); st.rc = st.rc || {};
-        var count = function () { var n = lines.filter(function (_, j) { return st.rc[j]; }).length; tally.className = "recap-n" + (n === lines.length ? " all" : ""); tally.innerHTML = n === lines.length ? "<b>All " + n + " ticked.</b> You are ready to practise." : "<b>" + n + " of " + lines.length + "</b> ticked"; return n; };
+        var back = function (j) {
+          var at = -1;
+          if (cardLines) { var cd = bk.cards[j]; P.forEach(function (q2, i) { if (at < 0 && q2.list && q2.list.indexOf(cd) >= 0) at = i; }); }
+          else if (bk.recapGo && bk.recapGo[j] != null) { var pn = P.parts.indexOf(bk.recapGo[j]); P.forEach(function (q2, i) { if (at < 0 && pn >= 0 && q2.part === pn) at = i; }); }
+          return at > 0 ? { i: at, no: P[at].part + 1, name: P.parts[P[at].part] } : null;
+        };
+        var count = function () {
+          var c = [0, 0, 0, 0]; lines.forEach(function (_, j) { c[st.rc[j] || 0]++; }); var done = lines.length - c[0];
+          tally.className = "recap-n" + (c[1] === lines.length ? " all" : "");
+          tally.innerHTML = c[1] === lines.length ? "<b>Got it, all " + lines.length + ".</b> You are ready to practise." :
+            "<b>" + done + " of " + lines.length + "</b> answered" + (done ? ": " + [c[1] + " got it", c[2] ? c[2] + " not sure" : "", c[3] ? c[3] + " don't get it yet" : ""].filter(Boolean).join(" · ") : "") + (c[2] + c[3] ? ". Go back to those parts first, then practise." : "");
+          return done;
+        };
         lines.forEach(function (t, j) {
-          var li = H("li", st.rc[j] ? "on" : "", t, ul); li.tabIndex = 0; li.setAttribute("role", "checkbox"); li.setAttribute("aria-checked", st.rc[j] ? "true" : "false");
-          var flip = function () { if (st.rc[j]) delete st.rc[j]; else st.rc[j] = 1; li.classList.toggle("on", !!st.rc[j]); li.setAttribute("aria-checked", st.rc[j] ? "true" : "false"); LS.set("learn", learn); var all = count() === lines.length; drawNext(all && !!st.rc[j]); };
-          li.onclick = flip; li.onkeydown = function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } };
+          var li = H("li", "", null, ul), tx = H("div", "rc-t", t, li), row = H("div", "rc-b", null, li), bb = back(j), go = null;
+          row.setAttribute("role", "radiogroup"); row.setAttribute("aria-label", "How sure are you?");
+          var btns = LV.map(function (lv, v) { var b = H("button", "rc-" + lv[1], lv[0], row); b.type = "button"; b.setAttribute("role", "radio"); b.onclick = function () { pick(st.rc[j] === v + 1 ? 0 : v + 1); }; return b; });
+          if (bb) { go = H("a", "rc-go", "◀ Go back to part " + bb.no + ": " + bb.name, li); go.href = url(bb.i); }
+          var show = function () { var v = st.rc[j] || 0; li.className = v ? "v" + v : ""; btns.forEach(function (b, k2) { b.setAttribute("aria-checked", v === k2 + 1 ? "true" : "false"); b.classList.toggle("on", v === k2 + 1); }); };
+          var pick = function (v) { if (v) st.rc[j] = v; else delete st.rc[j]; show(); LS.set("learn", learn); var all = count() === lines.length; drawNext(all && !!v); };
+          show();
         });
         count();
         var gp = H("div", "go-prac", "<div><b>Now use it</b><span>" + (sub.quick.length ? sub.quick.length + " warm-up questions with fresh numbers" + (hasExam ? ", then real exam questions." : ".") : PUB ? "Exam questions come in class with your teacher." : "Real exam questions from 2016 to 2026.") + "</span></div>", body), gb = H("a", "btn pri", "Practice ▶", gp); gb.href = "#" + sub.id + "/practice";
@@ -1622,7 +1656,7 @@ function topic(T) {
       pv.href = cur ? url(cur - 1) : exit; nx.href = cur === ir ? "#" + sub.id + "/practice" : url(cur + 1);
       for (var i = 0; i <= ir; i++) { var d = H("a", i === cur ? "on" : st.pg[i] ? "seen" : "", "", sd); d.href = url(i); d.title = P[i].t === "sim" ? "Try it: " + P[i].name : P[i].name; d.setAttribute("aria-label", "Page " + (i + 1) + ": " + d.title); }
       H("small", null, "Page " + (cur + 1) + " of " + (ir + 1), sd);
-      function drawNext(pulse) { var left = asks.some(function (_, j) { return !(st.ak[cur] && st.ak[cur][j]); }) || (q.list || []).some(function (cd) { return cd.fill && !st.fl["c" + bk.cards.indexOf(cd)]; }) || (q.t === "story" && !st.fl["s" + q.key]) || (q.t === "recap" && lines.some(function (_, j) { return !st.rc[j]; })); nx.className = "btn" + (left ? " wait" : " pri") + (pulse && !left ? " go" : ""); nx.innerHTML = cur === ir ? "Practice ▶" : cur === 0 ? "Start ▶" : "Next ▶"; nx.title = left ? (q.t === "story" ? "Watch the story to the end first, or go on and come back to it" : q.t === "recap" ? "Tick every line first, or go on and come back to it" : "Answer first, or go on and come back to it") : ""; }
+      function drawNext(pulse) { var left = asks.some(function (_, j) { return !(st.ak[cur] && st.ak[cur][j]); }) || (q.list || []).some(function (cd) { return cd.fill && !st.fl["c" + bk.cards.indexOf(cd)]; }) || (q.t === "story" && !st.fl["s" + q.key]) || (q.t === "recap" && lines.some(function (_, j) { return !st.rc[j]; })); nx.className = "btn" + (left ? " wait" : " pri") + (pulse && !left ? " go" : ""); nx.innerHTML = cur === ir ? "Practice ▶" : cur === 0 ? "Start ▶" : "Next ▶"; nx.title = left ? (q.t === "story" ? "Watch the story to the end first, or go on and come back to it" : q.t === "recap" ? "Answer every line first, or go on and come back to it" : "Answer first, or go on and come back to it") : ""; }
       asks.forEach(function (a, j) { askBox(body, sub, cur, j, a, asks.length, function () { drawNext(true); drawPath(); }); });
       drawNext(false);
       keyNav = function (e) { if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (e.target.closest && e.target.closest(".simgrid"))) return; if (e.key === "ArrowRight") { if (sty && sty.next()) return; if (cur < ir) go(url(cur + 1).slice(1)); } else if (e.key === "ArrowLeft") { if (sty && sty.prev()) return; if (cur > 0) go(url(cur - 1).slice(1)); } };
@@ -3336,6 +3370,7 @@ PICS["1.01"] = { title: "Numbers and units", img: "l101", goal: "The Sun is 150,
       { img: "w101road", tag: "60 what?", h: "On the road", t: "In Thailand this sign means 60 km/h. In the UK the same sign means 60 miles per hour, which is about 97 km/h. A number needs its unit." }],
     story: { img: "w101mars", eye: "True story · 1999", h: "A spacecraft lost over a unit", t: "NASA's Mars Climate Orbiter reached Mars and was lost. One team's software gave its numbers in pound-seconds. The other team's software read them as newton-seconds. Nobody had checked the units." } },
   /* the last page of the theory */
+  recapGo: ["A number and a unit", "A number and a unit", "Powers of ten", "Standard form", "Prefixes", "Changing units"],   /* the part to go back to for each recap line */
   recap: ["Every measurement is a <b>number</b> and a <b>unit</b>: 10 m, 2 s, 5 kg.",
     "Units combine the way the quantities do: speed = distance ÷ time, so its unit is <b>m/s</b>.",
     "<b>10³</b> = 1000 and <b>10⁻³</b> = 0.001. A negative power means divide.",
@@ -3365,6 +3400,7 @@ PICS["1.02"] = { title: "A system of units", img: "l102", goal: "Pounds, miles, 
     draw: photo("c102clock", function (s) { tg(s, 60, 20, "a caesium atomic clock"); tg(s, 120, 143, "9,192,631,770 vibrations = 1 s", "middle", { bold: true, size: 11 }); }, function (s) { bg(s, "#101a3a"); big(s, 120, 60, "Cs", "#f2d45c", 34); T(s, 120, 96, "9,192,631,770 vibrations", "middle", "#fff"); small(s, 120, 120, "= 1 second", "middle", "#bfe3e0"); }) },
   { h: "The metre today", t: '<em class="tagd si">SI</em>Light in a vacuum always travels at exactly 299,792,458 m/s. So one metre is the distance light travels in 1/299,792,458 of a second. Until 1960 the metre was the length of a metal bar kept near Paris. A bar can bend, scratch, or grow when it is warm. The speed of light is the same everywhere.',
     draw: photo("c102light", function (s) { tg(s, 120, 22, "light in a straight line"); tg(s, 120, 143, "1 m: light takes 1/299,792,458 s", "middle", { bold: true, size: 10.5 }); }, function (s) { bg(s, "#0b0d0a"); S("line", { x1: 20, y1: 70, x2: 220, y2: 70, stroke: "#4ade80", "stroke-width": 3 }, s); T(s, 120, 110, "1/299,792,458 s", "middle", "#fff"); }) }],
+  recapGo: ["One system of units", "Mass", "Time", "Length", "One system of units", "Changing units"],   /* the part to go back to for each recap line */
   recap: ["A quantity is a <b>number</b> and a <b>unit</b>. Science uses one system, the <b>SI</b>, agreed by almost every country and looked after by the BIPM.",
     "<b>Mass</b> is a measure of the quantity of matter in an object. SI unit: the kilogram, kg. 1 t = 1000 kg, 1 kg = 1000 g, 1 g = 1000 mg.",
     "<b>Time</b> is measured with clocks and digital timers. SI unit: the second, s. 1 ms = 0.001 s, 1 μs = 10⁻⁶ s, 1 ns = 10⁻⁹ s.",
@@ -3428,6 +3464,7 @@ PICS["1.04"] = { title: "Volume, mass and density", img: "l104", goal: "Is a cro
   { h: "Method 2: a displacement can", t: "For an object too big for a measuring cylinder. Fill the can until water just stops dripping from the spout. Lower the object in: the water it pushes out runs into a measuring cylinder, where you read its volume.",
     draw: photo("c104can", function (s) { tg(s, 6, 76, "displacement can", "start", { size: 9.5 }); tg(s, 234, 52, "water pushed out", "end", { size: 9.5 }); tg(s, 120, 143, "water caught = volume of the stone", "middle", { bold: true, size: 10.5 }); },
       function (s) { lab(s); S("rect", { x: 70, y: 50, width: 60, height: 70, fill: "#b4bcc8", stroke: "#4b5563" }, s); S("path", { d: "M130,62l22,8", stroke: "#4b5563", "stroke-width": 3 }, s); S("rect", { x: 156, y: 84, width: 18, height: 36, fill: "#dcecf6", stroke: "#7fa6bd" }, s); T(s, 120, 30, "displacement can", "middle"); }) }], 
+  recapGo: ["Measuring mass", "Measuring mass", "Volume of a liquid", "Volume of a regular solid", "Volume of an irregular solid", "Density", "Using density"],   /* the part to go back to for each recap line */
   recap: ["<b>Mass</b> is measured with a balance. For a liquid, weigh the container empty and then with the liquid in, and subtract.",
     "A <b>zero error</b> is a reading that is not zero when it should be. Take it away from every reading.",
     "<b>Volume of a liquid:</b> use a measuring cylinder on a level bench. Put your eye level with the surface and read the bottom of the meniscus.",
