@@ -884,6 +884,19 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .katex svg{display:block!important;position:absolute;width:100%!important;height:inherit!important;background:none!important;border:0!important;box-shadow:none!important;margin:0!important;fill:currentColor;stroke:currentColor}
 .katex{white-space:nowrap;font-size:1.1em}
 /* KaTeX sizes its own pieces (a square is smaller than the number): page rules must not give its spans a fixed size */
+/* Draw it to scale: the question, the six steps and what to do now, above the drawing */
+.sd-top{margin:6px 0 12px}
+.sd-q{background:#fff8e1;border:1.5px solid #f0d27a;border-radius:14px;padding:12px 16px;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.sd-steps{list-style:none;display:flex;gap:6px;margin:12px 0 10px;padding:0;flex-wrap:wrap}
+.sd-steps li{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:999px;background:#f1f0e7;color:#6b6e63;font-weight:700;font-size:14px}
+.sd-steps li i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid #cfcdbf;font-size:13px}
+.sd-steps li.on{background:#7a4fc4;color:#fff}.sd-steps li.on i{border-color:#fff;color:#7a4fc4}
+.sd-steps li.ok{background:#e3f3ea;color:var(--ok-deep)}.sd-steps li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+.sd-now{font-size:16.5px;line-height:1.5;padding:10px 14px;border-left:4px solid #7a4fc4;background:#f6f2fc;border-radius:0 12px 12px 0}
+.sd-now.sd-fin{border-left-color:var(--ok);background:#e9f6ef}
+@media (max-width:640px){.sd-steps{gap:4px;flex-wrap:nowrap}.sd-steps li{padding:3px}.sd-steps li.on{padding-right:11px}.sd-steps li span{display:none}.sd-steps li.on span{display:inline;white-space:nowrap}.sd-q,.sd-now{font-size:15px}}
+.sd-top~.readout:empty,.card .readout:empty{display:none}
+.sd-top .nw{white-space:nowrap}
 </style>
 </head>
 <body>

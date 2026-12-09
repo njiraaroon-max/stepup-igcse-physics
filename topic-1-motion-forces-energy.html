@@ -884,6 +884,19 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .katex svg{display:block!important;position:absolute;width:100%!important;height:inherit!important;background:none!important;border:0!important;box-shadow:none!important;margin:0!important;fill:currentColor;stroke:currentColor}
 .katex{white-space:nowrap;font-size:1.1em}
 /* KaTeX sizes its own pieces (a square is smaller than the number): page rules must not give its spans a fixed size */
+/* Draw it to scale: the question, the six steps and what to do now, above the drawing */
+.sd-top{margin:6px 0 12px}
+.sd-q{background:#fff8e1;border:1.5px solid #f0d27a;border-radius:14px;padding:12px 16px;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.sd-steps{list-style:none;display:flex;gap:6px;margin:12px 0 10px;padding:0;flex-wrap:wrap}
+.sd-steps li{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:999px;background:#f1f0e7;color:#6b6e63;font-weight:700;font-size:14px}
+.sd-steps li i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid #cfcdbf;font-size:13px}
+.sd-steps li.on{background:#7a4fc4;color:#fff}.sd-steps li.on i{border-color:#fff;color:#7a4fc4}
+.sd-steps li.ok{background:#e3f3ea;color:var(--ok-deep)}.sd-steps li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+.sd-now{font-size:16.5px;line-height:1.5;padding:10px 14px;border-left:4px solid #7a4fc4;background:#f6f2fc;border-radius:0 12px 12px 0}
+.sd-now.sd-fin{border-left-color:var(--ok);background:#e9f6ef}
+@media (max-width:640px){.sd-steps{gap:4px;flex-wrap:nowrap}.sd-steps li{padding:3px}.sd-steps li.on{padding-right:11px}.sd-steps li span{display:none}.sd-steps li.on span{display:inline;white-space:nowrap}.sd-q,.sd-now{font-size:15px}}
+.sd-top~.readout:empty,.card .readout:empty{display:none}
+.sd-top .nw{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -4711,29 +4724,33 @@ SIM.scaledraw = { id: "scaledraw", title: "Draw it to scale", vb: [720, 470], wi
     { t: "Finish one scale drawing: the length, the force and the angle.", ok: function (s) { return s.done >= 1; } },
     { t: "Finish two scale drawings.", ok: function (s) { return s.done >= 2; } }],
   mount: function (c) {
-    var svg = c.svg, CM = 36, ox = 70, oy = 432, st = { k: 0, step: 1, a: 0, b: 0, done: 0 }, drag = null;
+    var svg = c.svg, CM = 50, ox = 150, oy = 432, st = { k: 0, step: 1, a: 0, b: 0, done: 0 }, drag = null;
+    var sg = svg.parentNode.parentNode, top = H("div", "sd-top"); sg.parentNode.insertBefore(top, sg);   /* the question, the six steps and what to do now, above the drawing */
+    var qBox = H("div", "sd-q", "", top), bar = H("ol", "sd-steps", "", top), now = H("div", "sd-now", "", top);
     var PB = [[3, 4, 1], [6, 8, 2], [12, 5, 2], [40, 30, 10], [500, 1200, 200], [9, 12, 3]];   /* east force, north force, newtons per cm */
     A.defs(svg);
     S("rect", { x: 0, y: 0, width: 720, height: 470, fill: "#fbfdff" }, svg);
     var grid = S("g", {}, svg);
     for (var gx = ox % CM; gx < 720; gx += CM / 5) S("line", { x1: gx, y1: 0, x2: gx, y2: 470, stroke: "#cfe0f3", "stroke-width": Math.abs(((gx - ox) / CM) % 1) < 1e-6 ? 1 : 0.4 }, grid);
     for (var gy = oy % CM; gy < 470; gy += CM / 5) S("line", { x1: 0, y1: gy, x2: 720, y2: gy, stroke: "#cfe0f3", "stroke-width": Math.abs(((oy - gy) / CM) % 1) < 1e-6 ? 1 : 0.4 }, grid);
-    var head = S("text", { x: 704, y: 26, "text-anchor": "end", class: "lbl", fill: "#1f2937" }, svg), head2 = S("text", { x: 704, y: 46, "text-anchor": "end", class: "sm", fill: "#1f2937", style: "opacity:.9" }, svg);
+    var head2 = S("text", { x: 704, y: 30, "text-anchor": "end", class: "lbl", fill: "#1f2937" }, svg);
     S("circle", { cx: ox, cy: oy, r: 4, fill: "#1f2937" }, svg); S("text", { x: ox - 8, y: oy + 18, "text-anchor": "end", class: "sm", fill: "#1f2937", text: "start" }, svg);
     var A1 = U.arrow(svg, "#2457d6", 4), A2 = U.arrow(svg, "#12805c", 4), AR = U.arrow(svg, "#d5261c", 4), ghost = S("line", { stroke: "#d5261c", "stroke-width": 2, "stroke-dasharray": "5 5", opacity: 0 }, svg);
-    var len = S("text", { class: "lbl", fill: "#1f2937" }, svg), hint = S("text", { x: 360, y: 462, "text-anchor": "middle", class: "sm", fill: "#1f2937", style: "opacity:.9" }, svg);
+    var len = S("text", { class: "lbl", fill: "#1f2937" }, svg), aim = S("g", { style: "pointer-events:none" }, svg);   /* aim: the dashed ring where the drag should stop */
+    S("circle", { r: 13, fill: "none", stroke: "#d5261c", "stroke-width": 2.2, "stroke-dasharray": "4 4" }, aim);
     var hand = S("g", { style: "cursor:grab;touch-action:none" }, svg); S("circle", { r: 16, fill: "#ffd166", opacity: 0.35 }, hand); S("circle", { r: 7, fill: "#ffd166", stroke: "#1f2937", "stroke-width": 1.5 }, hand);
     var tools = S("g", {}, svg), ruler = S("g", { style: "cursor:grab;touch-action:none" }, tools), prot = S("g", { opacity: 0 }, tools);
     function P() { return PB[st.k]; }
     function cmOf(N) { return N / P()[2]; }
     function snap(v) { return Math.round(v * 10) / 10; }
+    function fmtN(v) { return String(+v.toFixed(2)) + " N"; }
     function tip1() { return [ox + st.a * CM, oy]; }
     function tip2() { return [ox + st.a * CM, oy - st.b * CM]; }
-    var inA = ask(c.panel, "Length of the resultant on your drawing", "cm", function (v) { var L = Math.hypot(cmOf(P()[0]), cmOf(P()[1])); if (Math.abs(v - L) <= 0.15) { st.step = 5; paint(); return { ok: true, msg: "Yes: " + sig(L, 3) + " cm. Now use the scale to turn it into newtons." }; } return { ok: false, msg: "Read the ruler again: put 0 at the start and read at the tip of the red arrow." }; });
-    var inF = ask(c.panel, "The resultant force", "N", function (v) { var R = Math.hypot(P()[0], P()[1]), L = Math.hypot(cmOf(P()[0]), cmOf(P()[1])); if (Math.abs(v - R) <= P()[2] * 0.15) { st.step = 6; paint(); return { ok: true, msg: "Yes: " + sig(L, 3) + " cm × " + P()[2] + " N per cm = " + sig(R, 3) + " N. Now the direction: read the angle on the protractor." }; } return { ok: false, msg: "Multiply the length by the scale: each cm stands for " + P()[2] + " N." }; });
+    var inA = ask(c.panel, "Length of the resultant on your drawing", "cm", function (v) { var L = Math.hypot(cmOf(P()[0]), cmOf(P()[1])); if (Math.abs(v - L) <= 0.15) { st.step = 5; paint(); return { ok: true, msg: "Yes: " + (+L.toFixed(2)) + " cm. Now use the scale to turn it into newtons." }; } return { ok: false, msg: "Read the ruler again: put 0 at the start and read at the tip of the red arrow." }; });
+    var inF = ask(c.panel, "The resultant force", "N", function (v) { var R = Math.hypot(P()[0], P()[1]), L = Math.hypot(cmOf(P()[0]), cmOf(P()[1])); if (Math.abs(v - R) <= P()[2] * 0.15) { st.step = 6; paint(); return { ok: true, msg: "Yes: " + (+L.toFixed(2)) + " cm × " + P()[2] + " N per cm = " + (+R.toFixed(2)) + " N. Now the direction: read the angle on the protractor." }; } return { ok: false, msg: "Multiply the length by the scale: each cm stands for " + P()[2] + " N." }; });
     var inT = ask(c.panel, "Angle between the resultant and the first force", "°", function (v) { var th = Math.atan2(P()[1], P()[0]) * 180 / Math.PI; if (Math.abs(v - th) <= 2) { st.step = 7; st.done++; paint(); c.changed(); return { ok: true, msg: "Yes: about " + Math.round(th) + "°. By calculation: tan θ = " + P()[1] + " ÷ " + P()[0] + ", θ = " + sig(th, 3) + "°. A careful drawing gets within a degree or two." }; } return { ok: false, msg: "Read the scale that starts at 0 along the first (blue) force, where the red arrow crosses it." }; });
     var row = U.buttons(c.panel, [{ label: "New problem", on: function () { st.k = (st.k + 1) % PB.length; begin(); } }]);
-    function begin() { st.step = 1; st.a = 0; st.b = 0; inA.clear(); inF.clear(); inT.clear(); paint(); }
+    function begin() { st.step = 1; st.a = 0; st.b = 0; inA.clear(); inF.clear(); inT.clear(); c.out.innerHTML = ""; paint(); }
     function drawRuler() {
       ruler.innerHTML = ""; var L = Math.hypot(st.a, st.b), n = Math.ceil(L) + 1, w = n * CM + 20;
       S("rect", { x: -10, y: 0, width: w, height: 30, rx: 3, fill: "#f6e6a8", stroke: "#a88a2c", opacity: 0.93 }, ruler);
@@ -4749,39 +4766,45 @@ SIM.scaledraw = { id: "scaledraw", title: "Draw it to scale", vb: [720, 470], wi
       S("circle", { r: 3, fill: "#2f4a6b" }, prot); prot.setAttribute("transform", "translate(" + ox + "," + oy + ")");
     }
     function paint() {
-      var p = P(), c1 = cmOf(p[0]), c2 = cmOf(p[1]); head.textContent = p[0] + " N east and " + p[1] + " N north"; head2.textContent = "scale: 1 cm = " + p[2] + " N";
+      var p = P(), c1 = cmOf(p[0]), c2 = cmOf(p[1]), R = Math.hypot(p[0], p[1]), th = Math.atan2(p[1], p[0]) * 180 / Math.PI; head2.textContent = "Scale: 1 cm = " + p[2] + " N";
+      qBox.innerHTML = "<b>Question.</b> Two forces act on an object: <b>" + p[0] + " N east</b> and <b>" + p[1] + " N north</b>. Find the size and the direction of the resultant force by a scale drawing. Use the scale <b class='nw'>1 cm = " + p[2] + " N</b>.";
       var t1 = tip1(), t2 = tip2();
-      A1.set(ox, oy, t1[0], t1[1], st.a ? p[0] + " N" : ""); A2.set(t1[0], t1[1], t2[0], t2[1], st.b ? p[1] + " N" : "");
+      A1.set(ox, oy, t1[0], t1[1], st.step > 1 ? p[0] + " N" : ""); A2.set(t1[0], t1[1], t2[0], t2[1], st.step > 2 ? p[1] + " N" : "");   /* the force name only once the arrow is the right length */
+      var at = st.step === 1 ? [ox + c1 * CM, oy] : st.step === 2 ? [t1[0], oy - c2 * CM] : st.step === 3 ? t2 : null; aim.style.display = at ? "" : "none"; if (at) aim.setAttribute("transform", "translate(" + at[0] + "," + at[1] + ")");
       if (st.step >= 4) AR.set(ox, oy, t2[0], t2[1], ""); else AR.set(0, 0, 0, 0);
       var hx = st.step === 1 ? t1[0] : st.step === 2 ? t2[0] : st.step === 3 ? (drag ? drag.x : ox) : -99, hy = st.step === 1 ? t1[1] : st.step === 2 ? t2[1] : st.step === 3 ? (drag ? drag.y : oy) : -99;
       hand.setAttribute("transform", "translate(" + hx + "," + hy + ")"); hand.style.display = st.step <= 3 ? "" : "none";
       if (st.step === 3 && drag) set(ghost, { x1: ox, y1: oy, x2: drag.x, y2: drag.y, opacity: 0.8 }); else set(ghost, { opacity: 0 });
-      if (st.step === 1 && st.a) set(len, { x: t1[0] + 10, y: oy - 10, text: st.a.toFixed(1) + " cm" }); else if (st.step === 2 && st.b) set(len, { x: t2[0] + 12, y: t2[1] + 18, text: st.b.toFixed(1) + " cm" }); else len.textContent = "";
+      if (st.step === 1 && st.a) set(len, { x: t1[0] + 10, y: oy - 22, text: st.a.toFixed(1) + " cm = " + fmtN(st.a * p[2]) }); else if (st.step === 2 && st.b) set(len, { x: t2[0] + 18, y: t2[1] + 18, text: st.b.toFixed(1) + " cm = " + fmtN(st.b * p[2]) }); else len.textContent = "";
       tools.style.display = st.step >= 4 ? "" : "none"; if (st.step >= 4) drawRuler(); prot.setAttribute("opacity", st.step >= 6 ? 1 : 0); if (st.step >= 6) { drawProt(); ruler.style.display = "none"; } else ruler.style.display = "";
       inA.el.style.display = st.step >= 4 ? "" : "none"; inF.el.style.display = st.step >= 5 ? "" : "none"; inT.el.style.display = st.step >= 6 ? "" : "none";
-      var msg = ["", "Step 1. Drag the yellow dot to the right to draw the " + p[0] + " N force. At 1 cm = " + p[2] + " N it must be " + sig(c1, 3) + " cm long.",
-        "Step 2. From the tip of the first arrow, drag up to draw the " + p[1] + " N force: " + sig(c2, 3) + " cm.",
-        "Step 3. Drag from the start to the tip of the second arrow. That line is the resultant.",
-        "Step 4. The ruler lies along the resultant. Read its length in cm and type it in.", "Step 5. Use the scale to turn the length into newtons.",
-        "Step 6. Read the angle between the resultant and the first force on the protractor.", "Done. Press New problem for another one."][st.step];
-      hint.textContent = msg; c.out.innerHTML = msg.replace(/^(Step \d\.|Done\.)/, "<b>$1</b>");
+      var names = ["Draw " + p[0] + " N", "Draw " + p[1] + " N", "Join", "Measure", "Newtons", "Angle"];
+      bar.innerHTML = names.map(function (n, i) { var k = i + 1; return "<li class='" + (k < st.step ? "ok" : k === st.step ? "on" : "") + "'><i>" + (k < st.step ? "\u2713" : k) + "</i><span>" + n + "</span></li>"; }).join("");
+      now.innerHTML = ["", "<b>Step 1.</b> Draw the " + p[0] + " N force east. On this scale it is <span class='nw'>" + p[0] + " \u00f7 " + p[2] + " = <b>" + c1.toFixed(1) + " cm</b></span>. Drag the yellow dot to the right and stop at the dashed ring.",
+        "<b>Step 2.</b> Draw the " + p[1] + " N force north, starting from the tip of the blue arrow: <span class='nw'>" + p[1] + " \u00f7 " + p[2] + " = <b>" + c2.toFixed(1) + " cm</b></span>. Drag the yellow dot up to the dashed ring.",
+        "<b>Step 3.</b> Draw the resultant: drag the yellow dot from the start to the tip of the green arrow.",
+        "<b>Step 4.</b> The ruler now lies along the red resultant. Read its length in cm and type it in below.",
+        "<b>Step 5.</b> Turn the length into newtons: each cm stands for " + p[2] + " N. Type the force below.",
+        "<b>Step 6.</b> Find the direction: read the angle between the red resultant and the blue " + p[0] + " N force on the protractor. Type it below.",
+        "<b>Answer.</b> The resultant is <b>" + fmtN(R) + "</b> at <b>" + Math.round(th) + "\u00b0</b> north of east. Press <b>New problem</b> for another one."][st.step];
+      now.classList.toggle("sd-fin", st.step === 7);
     }
     function check() {
-      var p = P();
-      if (st.step === 1) { if (Math.abs(st.a - cmOf(p[0])) < 0.05) { st.step = 2; } else if (st.a) { c.out.innerHTML = "This arrow is <b>" + st.a.toFixed(1) + " cm</b>, which stands for " + sig(st.a * p[2], 3) + " N. You need " + p[0] + " N: " + sig(cmOf(p[0]), 3) + " cm. Drag again."; return; } }
-      else if (st.step === 2) { if (Math.abs(st.b - cmOf(p[1])) < 0.05) { st.step = 3; } else if (st.b) { c.out.innerHTML = "This arrow is <b>" + st.b.toFixed(1) + " cm</b>, which stands for " + sig(st.b * p[2], 3) + " N. You need " + p[1] + " N: " + sig(cmOf(p[1]), 3) + " cm. Drag again."; return; } }
+      var p = P(); c.out.innerHTML = "";
+      if (st.step === 1) { if (Math.abs(st.a - cmOf(p[0])) < 0.05) { st.step = 2; } else if (st.a) { c.out.innerHTML = "This arrow is <b>" + st.a.toFixed(1) + " cm</b>, which stands for " + fmtN(st.a * p[2]) + ". You need " + p[0] + " N: <b>" + cmOf(p[0]).toFixed(1) + " cm</b>. Drag again, to the dashed ring."; paint(); return; } }
+      else if (st.step === 2) { if (Math.abs(st.b - cmOf(p[1])) < 0.05) { st.step = 3; } else if (st.b) { c.out.innerHTML = "This arrow is <b>" + st.b.toFixed(1) + " cm</b>, which stands for " + fmtN(st.b * p[2]) + ". You need " + p[1] + " N: <b>" + cmOf(p[1]).toFixed(1) + " cm</b>. Drag again, to the dashed ring."; paint(); return; } }
       paint();
     }
     hand.addEventListener("pointerdown", function (e) { drag = pt(svg, e); try { hand.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
     hand.addEventListener("pointermove", function (e) { if (!drag) return; var q = pt(svg, e); drag = q;
-      if (st.step === 1) st.a = clamp(snap((q.x - ox) / CM), 0, 17); else if (st.step === 2) st.b = clamp(snap((oy - q.y) / CM), 0, 11.5);
-      var keep = c.out.innerHTML; paint(); if (st.step === 3) c.out.innerHTML = keep; });
+      if (st.step === 1) st.a = clamp(snap((q.x - ox) / CM), 0, 10.8); else if (st.step === 2) st.b = clamp(snap((oy - q.y) / CM), 0, 8.2);
+      paint(); });
     function up() { if (!drag) return; var q = drag; drag = null;
-      if (st.step === 3) { var t2 = tip2(); if (Math.hypot(q.x - t2[0], q.y - t2[1]) < 22) { st.step = 4; paint(); c.changed(); return; } c.out.innerHTML = "The resultant goes from the <b>start</b> to the <b>tip of the second arrow</b>. Drag again."; paint(); return; }
+      if (st.step === 3) { var t2 = tip2(); if (Math.hypot(q.x - t2[0], q.y - t2[1]) < 22) { st.step = 4; c.out.innerHTML = ""; paint(); c.changed(); return; } c.out.innerHTML = "The resultant goes from the <b>start</b> to the <b>tip of the second arrow</b>. Drag again."; paint(); return; }
       check(); c.changed(); }
     hand.addEventListener("pointerup", up); hand.addEventListener("pointercancel", up);
     begin();
-    st.api = { draw: function (a, b) { st.a = a; check(); st.b = b; check(); }, join: function () { if (st.step === 3) { st.step = 4; paint(); } }, answer: function (L, F, T) { if (L != null) inA.check(L); if (F != null) inF.check(F); if (T != null) inT.check(T); }, problem: function () { return P(); } };
+    st.api = { draw: function (a, b) { st.a = a; check(); st.b = b; check(); }, join: function () { if (st.step === 3) { st.step = 4; c.out.innerHTML = ""; paint(); } }, answer: function (L, F, T) { if (L != null) inA.check(L); if (F != null) inF.check(F); if (T != null) inT.check(T); }, problem: function () { return P(); } };
     return { state: function () { return st; } };
   } };
 })();
