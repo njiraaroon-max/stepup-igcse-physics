@@ -1412,17 +1412,17 @@ function topic(T) {
     pick(nx);
     /* ----- the car: tap a place and it drives there along the roads; Enter (or a second tap) zooms into the place and opens the lesson.
        Tapping during a drive or a zoom skips to the end. After a lesson is finished, the car drives on to the next place by itself. ----- */
-    var ids = subs.map(function (x) { return x.id; }), CK = "car" + c.n, car = null, carAt = null, busy = null, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var ids = subs.map(function (x) { return x.id; }), CK = "car" + c.n, car = null, carAt = null, faceL = null, busy = null, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (mp.road && mp.stops) {
       carAt = LS.get(CK, null); if (ids.indexOf(carAt) < 0) carAt = nx.id;
       car = H("div", "wcar" + (IMG.kart ? " kart" : ""), IMG.kart ? '<span><img src="' + IMG.kart + '" alt=""></span>' : CAR, inner);   /* the kart GPT drew (t1-kart.png), or the drawn one */ car.setAttribute("aria-hidden", "true"); park(carAt); requestAnimationFrame(function () { if (!busy) park(carAt); });
-      var onRs = function () { if (!car.isConnected) { window.removeEventListener("resize", onRs); return; } if (!busy) park(carAt); }; window.addEventListener("resize", onRs);
+      var onRs = function () { if (!car.isConnected) { window.removeEventListener("resize", onRs); return; } if (!busy) park(carAt, true); }; window.addEventListener("resize", onRs);
       var was = subById(carAt), ahead = ids.indexOf(nx.id) > ids.indexOf(carAt);
       if (was && complete(was) && ahead && !still) setTimeout(function () { if (car.isConnected && !busy) travel(nx, false); }, 650);
       else if (was && complete(was) && ahead) park(nx.id);
     }
-    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0, a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
-    function park(id) { carAt = id; LS.set(CK, id); var q = spot(id); if (q) place(q[0], q[1], spotSide(id) > 0 ? -1 : 1, 0); }
+    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0; faceL = left; var a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
+    function park(id, keep) { carAt = id; LS.set(CK, id); var q = spot(id); if (q) place(q[0], q[1], (keep && faceL != null ? faceL : spotSide(id) > 0) ? -1 : 1, 0); }   /* keep: stay facing the way it drove in */
     /* where the car parks: right beside the number circle, on the side its road comes from, its wheels just touching the ring.
        Worked out from the real sizes on screen, so it fits on a phone and on a big screen. Before the map is on screen: the road stop. */
     function spotSide(id) { return mp.stops[id][0] >= mp.pins[id][0] ? 1 : -1; }
@@ -1443,7 +1443,7 @@ function topic(T) {
       if (busy) { busy(); if (!enter) return; }
       if (still) { park(s.id); if (then) then(); return; }
       var to = s.id, done = false;
-      function arrive() { if (done) return; done = true; park(to); car.classList.remove("go"); if (enter) zoom(s, then); else busy = null; }
+      function arrive() { if (done) return; done = true; park(to, true); car.classList.remove("go"); if (enter) zoom(s, then); else busy = null; }
       if (carAt === to) { arrive(); return; }
       var path = S("path", { d: smoothD([spot(carAt)].concat(route(carAt, to), [spot(to)])), fill: "none", stroke: "none" }, road), L = path.getTotalLength(), T = Math.max(1600, Math.min(6400, L / 36 * 1000)), t0 = null, raf = 0;
       car.classList.add("go");
@@ -5173,7 +5173,11 @@ IGCSE.topic({ id: "1", title: "Motion, Forces and Energy",
   introOnline: "Four chapters, in the order of your textbook. Each lesson has picture pages, activities to try, and practice with fresh numbers.", /* the online copy has no past-paper questions */
   cover: { img: "cover", line: "From a millimetre on a rule to the energy of a roller coaster: how we measure the world, and why things move the way they do." },
   chapters: [
-    { n: 1, title: "Measurements and units", color: "#0f8f8a", img: "ch1", subs: ["1.01", "1.02", "1.03", "1.04"], map: { img: "map2", pins: { "1.01": [31, 39], "1.02": [18, 55], "1.03": [47, 50], "1.04": [80, 52] }, names: { "1.01": "Number Observatory", "1.02": "Units Harbour", "1.03": "Timing Stadium", "1.04": "Density Lagoon" } }, cap: "A watch keeps time with gears smaller than a grain of rice. To make one, you must measure to a hundredth of a millimetre. Physics begins with measuring: length, mass, time, and the units we count them in." },
+    { n: 1, title: "Measurements and units", color: "#0f8f8a", img: "ch1", subs: ["1.01", "1.02", "1.03", "1.04"], map: { img: "map2", pins: { "1.01": [31, 39], "1.02": [18, 55], "1.03": [47, 50], "1.04": [76, 47.5] }, names: { "1.01": "Number Observatory", "1.02": "Units Harbour", "1.03": "Timing Stadium", "1.04": "Density Lagoon" },
+      stops: { "1.01": [28.4, 38.8], "1.02": [20.4, 56.4], "1.03": [48.6, 47], "1.04": [72.9, 44.6] },
+      road: [[[36.2, 47.3], [34.2, 50.4], [31, 53.4], [26.5, 55.6], [22, 56.5], [20.4, 56.4]],   /* to the harbour: off the main road and along the quay in front of the containers */
+        [[28.4, 38.8], [28.1, 40.5], [30, 40.8], [32, 41.5], [33.8, 43], [35, 45], [36.2, 47.3], [37.8, 49], [40, 50], [42.5, 50.3], [45, 49.5], [47, 48.2], [48.6, 47]],
+        [[48.6, 47], [51, 44.6], [54, 43.5], [58, 43], [62, 42.4], [64, 41.4], [65.5, 39.5], [66.6, 37.6], [68, 36], [70, 35.4], [71.5, 36.6], [72.1, 38.6], [72.4, 41], [72.7, 43], [72.9, 44.6]]] }, cap: "A watch keeps time with gears smaller than a grain of rice. To make one, you must measure to a hundredth of a millimetre. Physics begins with measuring: length, mass, time, and the units we count them in." },
     { n: 2, title: "Forces and motion", color: "#7a4fc4", img: "ch2", subs: ["1.1", "1.2", "1.3", "1.5", "1.6"], map: { img: "map3", pins: { "1.1": [18, 33], "1.2": [31, 57], "1.3": [48, 22], "1.5": [62, 50], "1.6": [80, 29] }, names: { "1.1": "Compass Point", "1.2": "Speedway Circuit", "1.3": "Launch Pad", "1.5": "Spring Yard", "1.6": "Bumper Car Fair" },
       /* where the car parks at each place, and the painted roads from each place to the next (x%, y% of the picture), traced by hand */
       stops: { "1.1": [23, 32.6], "1.2": [37.5, 51.6], "1.3": [57.1, 34.5], "1.5": [71.9, 44], "1.6": [74.3, 30.8] },

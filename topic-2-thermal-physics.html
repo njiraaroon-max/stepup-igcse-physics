@@ -1412,17 +1412,17 @@ function topic(T) {
     pick(nx);
     /* ----- the car: tap a place and it drives there along the roads; Enter (or a second tap) zooms into the place and opens the lesson.
        Tapping during a drive or a zoom skips to the end. After a lesson is finished, the car drives on to the next place by itself. ----- */
-    var ids = subs.map(function (x) { return x.id; }), CK = "car" + c.n, car = null, carAt = null, busy = null, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var ids = subs.map(function (x) { return x.id; }), CK = "car" + c.n, car = null, carAt = null, faceL = null, busy = null, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (mp.road && mp.stops) {
       carAt = LS.get(CK, null); if (ids.indexOf(carAt) < 0) carAt = nx.id;
       car = H("div", "wcar" + (IMG.kart ? " kart" : ""), IMG.kart ? '<span><img src="' + IMG.kart + '" alt=""></span>' : CAR, inner);   /* the kart GPT drew (t1-kart.png), or the drawn one */ car.setAttribute("aria-hidden", "true"); park(carAt); requestAnimationFrame(function () { if (!busy) park(carAt); });
-      var onRs = function () { if (!car.isConnected) { window.removeEventListener("resize", onRs); return; } if (!busy) park(carAt); }; window.addEventListener("resize", onRs);
+      var onRs = function () { if (!car.isConnected) { window.removeEventListener("resize", onRs); return; } if (!busy) park(carAt, true); }; window.addEventListener("resize", onRs);
       var was = subById(carAt), ahead = ids.indexOf(nx.id) > ids.indexOf(carAt);
       if (was && complete(was) && ahead && !still) setTimeout(function () { if (car.isConnected && !busy) travel(nx, false); }, 650);
       else if (was && complete(was) && ahead) park(nx.id);
     }
-    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0, a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
-    function park(id) { carAt = id; LS.set(CK, id); var q = spot(id); if (q) place(q[0], q[1], spotSide(id) > 0 ? -1 : 1, 0); }
+    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0; faceL = left; var a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
+    function park(id, keep) { carAt = id; LS.set(CK, id); var q = spot(id); if (q) place(q[0], q[1], (keep && faceL != null ? faceL : spotSide(id) > 0) ? -1 : 1, 0); }   /* keep: stay facing the way it drove in */
     /* where the car parks: right beside the number circle, on the side its road comes from, its wheels just touching the ring.
        Worked out from the real sizes on screen, so it fits on a phone and on a big screen. Before the map is on screen: the road stop. */
     function spotSide(id) { return mp.stops[id][0] >= mp.pins[id][0] ? 1 : -1; }
@@ -1443,7 +1443,7 @@ function topic(T) {
       if (busy) { busy(); if (!enter) return; }
       if (still) { park(s.id); if (then) then(); return; }
       var to = s.id, done = false;
-      function arrive() { if (done) return; done = true; park(to); car.classList.remove("go"); if (enter) zoom(s, then); else busy = null; }
+      function arrive() { if (done) return; done = true; park(to, true); car.classList.remove("go"); if (enter) zoom(s, then); else busy = null; }
       if (carAt === to) { arrive(); return; }
       var path = S("path", { d: smoothD([spot(carAt)].concat(route(carAt, to), [spot(to)])), fill: "none", stroke: "none" }, road), L = path.getTotalLength(), T = Math.max(1600, Math.min(6400, L / 36 * 1000)), t0 = null, raf = 0;
       car.classList.add("go");
