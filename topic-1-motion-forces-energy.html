@@ -8620,14 +8620,15 @@ PICS["1.04"] = { title: "Volume, mass and density", img: "l104", goal: "Is a cro
   { h: "Method 2: a displacement can", t: "For an object too big for a measuring cylinder. Fill the can until water just stops dripping from the spout. Lower the object in: the water it pushes out runs into a measuring cylinder, where you read its volume.",
     draw: photo("c104can", function (s) { tg(s, 6, 76, "displacement can", "start", { size: 9.5 }); tg(s, 234, 52, "water pushed out", "end", { size: 9.5 }); tg(s, 120, 143, "water caught = volume of the stone", "middle", { bold: true, size: 10.5 }); },
       function (s) { lab(s); S("rect", { x: 70, y: 50, width: 60, height: 70, fill: "#b4bcc8", stroke: "#4b5563" }, s); S("path", { d: "M130,62l22,8", stroke: "#4b5563", "stroke-width": 3 }, s); S("rect", { x: 156, y: 84, width: 18, height: 36, fill: "#dcecf6", stroke: "#7fa6bd" }, s); T(s, 120, 30, "displacement can", "middle"); }) }], 
-  recapGo: ["Measuring mass", "Measuring mass", "Volume of a liquid", "Volume of a regular solid", "Volume of an irregular solid", "Density", "Using density"],   /* the part to go back to for each recap line */
+  recapGo: ["Measuring mass", "Measuring mass", "Volume of a liquid", "Volume of a regular solid", "Volume of an irregular solid", "Density", "Using density", "Using density"],   /* the part to go back to for each recap line */
   recap: ["<b>Mass</b> is measured with a balance. For a liquid, weigh the container empty and then with the liquid in, and subtract.",
     "A <b>zero error</b> is a reading that is not zero when it should be. Take it away from every reading.",
     "<b>Volume of a liquid:</b> use a measuring cylinder on a level bench. Put your eye level with the surface and read the bottom of the meniscus.",
     "<b>Volume of a regular solid:</b> measure its sides and use a formula, such as <i>V</i> = <i>l</i> × <i>w</i> × <i>h</i>.",
     "<b>Volume of an irregular solid:</b> by displacement. Use the rise in level in a measuring cylinder, or catch the water from a displacement can.",
     "<b>Density</b> = mass ÷ volume: <i>ρ</i> = <i>m</i> ÷ <i>V</i>, in g/cm³ or kg/m³. Each material has its own density.",
-    "An object floats in a liquid if its density is less than the density of the liquid."],
+    "An object floats in a liquid if its density is less than the density of the liquid.",
+    "Two liquids that do not mix form layers: the less dense liquid floats on top of the denser one."],
   stories: { arch: { title: "Archimedes and the crown", scenes: [
     { img: "s104a", when: "Syracuse, Sicily · about 250 BC", h: "A crown for the king", t: "King Hiero gives a goldsmith a lump of pure gold and orders a crown made from it.", say: "Make me a crown. Use all of this gold!", at: [39.5, 2.5], to: [38.5, 16], snd: "v104a", nar: "n104a", sparks: [[49, 36], [45, 30], [53, 31]], kb: 1 },
     { img: "s104b", h: "Something is not right", t: "The crown comes back. On the balance, its mass is exactly the same as the gold. But the king has heard a rumour: the goldsmith kept some of the gold and mixed in cheaper silver. He sends for Archimedes.", say: "Is it pure gold? Find out.<br>But do not damage it!", at: [29, 0.8], to: [29, 22.5], snd: "v104b", nar: "n104b", sparks: [[44, 31], [40, 35]], kb: 0 },
@@ -10375,6 +10376,204 @@ SIM.swing = { id: "swing", title: "Time the pendulum yourself", vb: [720, 430], 
 
 </script>
 <script>
+/* Chapter 1, 1.04 Using density: column (pour five liquids that do not mix into one tall cylinder, then drop five objects;
+   each liquid settles by density and each object stops on the first liquid that is denser than it). */
+(function () {
+"use strict";
+var U = IGCSE.ui, A = IGCSE.art, S = U.S, H = U.H, set = U.set, clamp = U.clamp;
+var SIM = IGCSE.sims = IGCSE.sims || {};
+function mix(a, b, t) { var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), q = [16, 8, 0].map(function (sh) { return Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t); }); return "#" + ((1 << 24) + (q[0] << 16) + (q[1] << 8) + q[2]).toString(16).slice(1); }
+
+/* name, density g/cm³, colour, slow drag, how long it takes to pour, fast drag (grows with speed) */
+var LQ = [["Honey", 1.42, "#d99417", 5, 3.2, 0.45], ["Washing-up liquid", 1.06, "#3fb860", 2, 2.6, 0.08], ["Water", 1.00, "#4f9fdc", 1.5, 2.0, 0.04], ["Vegetable oil", 0.92, "#eccb3a", 2, 2.3, 0.06], ["Lamp oil", 0.80, "#e0544a", 1.5, 2.0, 0.04]];
+function dn(r) { return r < 2 ? r.toFixed(2) : String(r); }
+/* name, density g/cm³, height in the picture */
+var OB = [["Cork", 0.24, 14], ["Plastic bead", 0.90, 15], ["Plastic block", 1.04, 14], ["Grape", 1.10, 17], ["Steel nut", 7.8, 12]];
+
+SIM.column = { id: "column", title: "Build a density column", vb: [720, 450], wide: true, short: "Pour the liquids into the tall cylinder in any order. Then drop the objects in and see where each one stops.",
+  intro: "These five liquids do not mix. Pour them into the cylinder in any order you like and watch where each one goes. Then drop in the five objects. Each one sinks until it reaches a liquid that is denser than it is.",
+  challenges: [
+    { t: "Pour in all five liquids.", ok: function (s) { return s.poured.every(Boolean) && !s.pouring; } },
+    { t: "Drop in all five objects and let them settle.", ok: function (s) { return s.obs.every(function (o) { return o.in && o.still; }); } },
+    { t: "Make the grape float at the very top of the column.", ok: function (s) { var o = s.obs[3]; return o.in && o.still && s.onTop === 3; } }],
+  mount: function (c) {
+    var svg = c.svg, by = 392, cx = 350, gx = 288, gw = 124, gTop = 78, base = by - 12, LH = 54, ix = gx + 3, iw = gw - 6, ry = 5.5;
+    var LANES = [cx - 40, cx - 20, cx, cx + 20, cx + 40], TRAY = [[536, by - 9], [574, by - 9], [612, by - 9], [650, by - 9], [688, by - 8]];
+    var st = { poured: [0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0], pouring: null, obs: OB.map(function (o, i) { return { in: false, y: 0, v: 0, still: false, calm: 0, x: TRAY[i][0], drop: null }; }), onTop: -1 };
+    A.defs(svg, LQ.map(function (l, i) { return A.grad("kL" + i, [[0, mix(l[2], "#000000", 0.22)], [0.32, mix(l[2], "#ffffff", 0.28)], [0.62, l[2]], [1, mix(l[2], "#000000", 0.3)]], [0, 0, 1, 0]); }).join("") +
+      A.grad("kCork", [[0, "#d7a46c"], [1, "#9a6a3a"]]) + A.grad("kBlock", [[0, "#ffb15a"], [1, "#d76a12"]]) + A.rad("kGrape", [[0, "#b46ac4"], [1, "#3a1144"]], [0.35, 0.3]) + A.rad("kBead", [[0, "#ffffff"], [1, "#c9c3b5"]], [0.35, 0.3]) +
+      A.grad("kSteel", [[0, "#7b8593"], [0.45, "#eef1f5"], [1, "#6b7583"]], [0, 0, 1, 0]));
+    A.lab(svg, 720, 450, by);
+
+    /* the shelf of bottles, on the wall */
+    S("path", { d: "M52,168v24l20,-24M262,168v24l-20,-24", fill: "none", stroke: "#7b8593", "stroke-width": 4, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    S("rect", { x: 34, y: 168, width: 246, height: 6, fill: "#000", opacity: 0.1 }, svg); S("rect", { x: 32, y: 158, width: 250, height: 11, rx: 3, fill: "url(#aWood)", stroke: "#6e4722" }, svg);
+    function bottle(g, k, full) {
+      var l = LQ[k], hb = 70, lv = hb * 0.82 * full;
+      S("ellipse", { cx: 2, cy: 0, rx: 19, ry: 2.6, fill: "#000", opacity: 0.16 }, g);
+      if (lv > 0.5) S("path", { d: "M-15," + (-lv) + "H15V-4Q15,0 11,0H-11Q-15,0 -15,-4Z", fill: "url(#kL" + k + ")" }, g);
+      S("path", { d: "M-16,-1v-" + (hb - 12) + "q0,-8 9,-11v-10h14v10q9,3 9,11v" + (hb - 12) + "q0,1 -1,1h-30q-1,0 -1,-1Z", fill: "#eaf4fa", "fill-opacity": 0.4, stroke: "#6f9ab3", "stroke-width": 1.4, "stroke-linejoin": "round" }, g);
+      S("rect", { x: -8, y: -hb - 13, width: 16, height: 8, rx: 2, fill: mix(l[2], "#000000", 0.25), stroke: mix(l[2], "#000000", 0.5), "stroke-width": 0.8 }, g);
+      S("rect", { x: -12, y: -hb + 16, width: 3, height: hb - 26, rx: 1.5, fill: "#fff", opacity: 0.6 }, g);
+      S("rect", { x: -17, y: -40, width: 34, height: 23, rx: 2, fill: "#fffdf6", stroke: "#cfc6b4", "stroke-width": 0.7 }, g);
+      var nm = l[0] === "Washing-up liquid" ? ["washing-", "up liquid"] : l[0] === "Vegetable oil" ? ["vegetable", "oil"] : [l[0].toLowerCase()];
+      nm.forEach(function (t, j) { S("text", { x: 0, y: -31.5 + j * 7 - (nm.length - 1) * 2, "text-anchor": "middle", fill: "#1b2333", style: "font-size:5.9px;font-weight:700", text: t }, g); });
+      S("text", { x: 0, y: -20, "text-anchor": "middle", fill: "#5b6472", style: "font-size:5.6px;font-weight:700", text: l[1].toFixed(2) + " g/cm³" }, g);
+    }
+    var shelfB = LQ.map(function (l, k) { var g = S("g", { transform: "translate(" + (58 + k * 49) + ",158)", style: "cursor:pointer" }, svg); g.onclick = function () { pour(k); }; return g; });
+    function shelf() { shelfB.forEach(function (g, k) { g.innerHTML = ""; bottle(g, k, st.poured[k] ? 0.12 : 1); g.style.opacity = st.poured[k] ? 0.55 : 1; }); }
+    S("text", { x: 157, y: 196, "text-anchor": "middle", class: "sm", text: "tap a bottle to pour it" }, svg);
+
+    /* the tray of objects, on the bench */
+    S("rect", { x: 512, y: by - 2, width: 196, height: 6, rx: 3, fill: "#000", opacity: 0.12 }, svg);
+    S("rect", { x: 514, y: by - 6, width: 192, height: 7, rx: 3, fill: "#e8edf2", stroke: "#9aa3b1" }, svg);
+    S("text", { x: 610, y: by + 24, "text-anchor": "middle", class: "sm", text: "tap an object to drop it in" }, svg);
+    OB.forEach(function (o, i) { S("text", { x: TRAY[i][0], y: by - 36, "text-anchor": "middle", fill: "#1b2333", style: "font-size:8.5px;font-weight:700", text: dn(o[1]) }, svg); });
+    S("text", { x: 610, y: by - 50, "text-anchor": "middle", class: "sm", text: "density / g/cm³" }, svg);
+    function obj(g, i) {
+      if (i === 0) { S("rect", { x: -9, y: -7, width: 18, height: 14, rx: 3, fill: "url(#kCork)", stroke: "#7a5028", "stroke-width": 0.9 }, g); [[-4, -2], [3, 1], [-1, 4], [5, -4], [-6, 3]].forEach(function (p) { S("circle", { cx: p[0], cy: p[1], r: 0.9, fill: "#6f4a24", opacity: 0.7 }, g); }); }
+      else if (i === 1) { S("circle", { cx: 0, cy: 0, r: 7.5, fill: "url(#kBead)", stroke: "#a59f91", "stroke-width": 0.8 }, g); S("ellipse", { cx: 0, cy: 0, rx: 1.6, ry: 3.2, fill: "#5b6472", opacity: 0.55 }, g); }
+      else if (i === 2) { S("rect", { x: -9, y: -7, width: 18, height: 14, rx: 2, fill: "url(#kBlock)", stroke: "#a44f0c", "stroke-width": 0.9 }, g); S("rect", { x: -7, y: -5.5, width: 14, height: 2.4, rx: 1.2, fill: "#fff", opacity: 0.45 }, g); }
+      else if (i === 3) { S("ellipse", { cx: 0, cy: 0, rx: 7.5, ry: 8.5, fill: "url(#kGrape)", stroke: "#2a0c32", "stroke-width": 0.7 }, g); S("path", { d: "M0,-8.5q1,-3 3,-4", fill: "none", stroke: "#6e5a2a", "stroke-width": 1.3, "stroke-linecap": "round" }, g); S("ellipse", { cx: -2.6, cy: -3.4, rx: 1.8, ry: 2.6, fill: "#fff", opacity: 0.45 }, g); }
+      else { S("path", { d: "M-10,-6H10V6H-10Z", fill: "url(#kSteel)", stroke: "#4b5563", "stroke-width": 0.9 }, g); S("path", { d: "M-3.5,-6V6M3.5,-6V6", stroke: "#4b5563", "stroke-width": 0.8, opacity: 0.7 }, g); }
+    }
+    var obG = OB.map(function (o, i) { var g = S("g", { style: "cursor:pointer" }); obj(g, i); g.onclick = function () { drop(i); }; return g; });
+
+    /* the tall cylinder: back of the glass, the liquid (top layer = living surface), the lower layers, the stream, the objects, then the fronts */
+    var topG = S("g", {});
+    S("ellipse", { cx: cx + 4, cy: by + 4, rx: 82, ry: 7, fill: "#000", opacity: 0.14 }, svg);
+    S("path", { d: "M" + (cx - 76) + "," + (by + 1) + "l12,-12h128l12,12q0,5 -8,5h-136q-8,0 -8,-5Z", fill: "#d7ecf8", "fill-opacity": 0.85, stroke: "#6f9ab3", "stroke-width": 1.5, "stroke-linejoin": "round" }, svg);
+    var cg = A.glass(svg, { x: gx, y: gTop, w: gw, h: by - 6 - gTop, ry: ry + 0.5, shadow: false });
+    var wt = A.water(svg, { x: ix, w: iw, top: base, bottom: base, ry: ry, rim: gTop, floor: by, veilOp: 0.14 });
+    var layG = S("g", {}, svg), streamG = S("g", {}, svg), stream = S("path", { fill: "none", "stroke-linecap": "round" }, streamG), inG = S("g", {}, svg);
+    wt.over(svg, topG); cg.front(svg);
+    for (var v = 0; v <= 250; v += 10) { var yy = base - v * LH / 50; if (yy < gTop + 8) break; S("line", { x1: gx + gw - 2, y1: yy, x2: gx + gw - 2 - (v % 50 === 0 ? 16 : 8), y2: yy, stroke: "#1f3b53", "stroke-width": v % 50 === 0 ? 1.2 : 0.8, opacity: 0.75 }, svg); }
+    S("text", { x: cx + 4, y: by + 24, "text-anchor": "middle", class: "sm", text: "tall cylinder · 50 cm³ of each liquid" }, svg);
+    var labG = S("g", {}, svg), pb = S("g", { opacity: 0 }, svg); svg.appendChild(topG);
+    OB.forEach(function (o, i) { svg.appendChild(obG[i]); });
+
+    function stack() {   /* layers from the bottom up: [k, top y, bottom y] */
+      var ks = [0, 1, 2, 3, 4].filter(function (k) { return st.h[k] > 0.01; }).sort(function (a, b) { return LQ[b][1] - LQ[a][1]; }), y = base, out = [];
+      ks.forEach(function (k) { var hh = st.h[k] * LH; out.push([k, y - hh, y]); y -= hh; }); return out;
+    }
+    function surfY() { var s = stack(); return s.length ? s[s.length - 1][1] : base; }
+    function layers() {
+      var s = stack(), html = "";
+      layG.innerHTML = ""; labG.innerHTML = "";
+      if (!s.length) { wt.show(false); return; }
+      var top = s[s.length - 1]; wt.show(true); wt.level(top[1]); wt.paint("url(#kL" + top[0] + ")", LQ[top[0]][2], 0.14, mix(LQ[top[0]][2], "#ffffff", 0.2));
+      s.forEach(function (L, j) {
+        if (j < s.length - 1) {
+          S("path", { d: "M" + ix + "," + L[1] + "H" + (ix + iw) + "V" + L[2] + (j ? "H" + ix : "A" + iw / 2 + "," + ry + " 0 0 1 " + ix + "," + L[2]) + "Z", fill: "url(#kL" + L[0] + ")" }, layG);
+          S("ellipse", { cx: ix + iw / 2, cy: L[1], rx: iw / 2, ry: ry * 0.8, fill: mix(LQ[L[0]][2], "#ffffff", 0.35), opacity: 0.55 }, layG);
+          S("ellipse", { cx: ix + iw / 2, cy: L[1], rx: iw / 2, ry: ry * 0.8, fill: "none", stroke: mix(LQ[L[0]][2], "#000000", 0.35), "stroke-width": 0.7, opacity: 0.5 }, layG);
+        }
+        if (L[2] - L[1] > 13) {
+          var my = (L[1] + L[2]) / 2;
+          S("line", { x1: gx + gw + 4, y1: my, x2: gx + gw + 16, y2: my, stroke: "#5b6472", "stroke-width": 0.9 }, labG);
+          S("text", { x: gx + gw + 20, y: my - 1, class: "lbl", text: LQ[L[0]][0].toLowerCase() }, labG);
+          S("text", { x: gx + gw + 20, y: my + 11, class: "sm", text: LQ[L[0]][1].toFixed(2) + " g/cm³" }, labG);
+        }
+      });
+    }
+
+    /* pouring: the bottle tips over the rim, a stream falls through the lighter layers to where this liquid belongs */
+    function pour(k) {
+      if (st.poured[k] || st.pouring) return;
+      st.poured[k] = 1; st.pouring = { k: k, t: 0 }; shelf(); pb.innerHTML = ""; bottle(pb, k, 1); c.changed(); out();
+    }
+    function empty() {
+      st.poured = [0, 0, 0, 0, 0]; st.h = [0, 0, 0, 0, 0]; st.pouring = null; st.onTop = -1;
+      st.obs.forEach(function (o, i) { o.in = false; o.drop = null; o.still = false; o.calm = 0; o.v = 0; o.x = TRAY[i][0]; });
+      wt.calm(); shelf(); layers(); place(); c.changed(); out();
+    }
+    function drop(i) {
+      var o = st.obs[i]; if (o.in || o.drop) return;
+      o.drop = { a: [TRAY[i][0], TRAY[i][1] - OB[i][2] / 2], t: 0 }; o.still = false; o.calm = 0; c.changed(); out();
+    }
+    function place() { OB.forEach(function (ob, i) { var o = st.obs[i]; if (!o.in && !o.drop) { o.x = TRAY[i][0]; o.y = TRAY[i][1] - ob[2] / 2; } obG[i].setAttribute("transform", "translate(" + o.x.toFixed(1) + "," + o.y.toFixed(1) + ")"); (o.in ? inG : svg).appendChild(obG[i]); }); svg.appendChild(topG); }
+    /* where each settled object is: the liquids it went through and the one it floats on */
+    function where(i) {
+      var r = OB[i][1], s = stack(), under = null, through = [];
+      for (var j = s.length - 1; j >= 0; j--) { if (LQ[s[j][0]][1] > r) { under = s[j][0]; break; } through.push(s[j][0]); }
+      return { under: under, through: through, top: under !== null && under === s[s.length - 1][0] };
+    }
+    function out() {
+      var s = stack(), h = "";
+      h += s.length ? "Layers, top to bottom: " + s.slice().reverse().map(function (L) { return LQ[L[0]][0].toLowerCase() + " <b>" + LQ[L[0]][1].toFixed(2) + "</b>"; }).join(" · ") + " g/cm³. The densest liquid is always at the bottom, whatever order you pour them in."
+        : "The cylinder is empty. Tap a bottle on the shelf to pour it in.";
+      var lines = [];
+      st.obs.forEach(function (o, i) {
+        if (!o.in || !o.still) return; var w = where(i), nm = "<b>" + OB[i][0] + "</b> (" + dn(OB[i][1]) + " g/cm³)", n = function (k) { return LQ[k][0].toLowerCase() + " (" + LQ[k][1].toFixed(2) + ")"; };
+        if (w.under === null) lines.push(nm + (s.length ? " is denser than every liquid here, so it sinks to the bottom." : " sits on the bottom: there is no liquid yet."));
+        else if (w.top) lines.push(nm + " is less dense than " + n(w.under) + ", so it floats on top.");
+        else lines.push(nm + " is denser than " + (function (L) { return L.length > 1 ? L.slice(0, -1).join(", ") + " and " + L[L.length - 1] : L[0]; })(w.through.map(n)) + ", so it sinks through. It is less dense than " + n(w.under) + ", so it floats on that.");
+      });
+      c.out.innerHTML = h + (lines.length ? "<br>" + lines.join("<br>") : "");
+    }
+    var wP = H("div", "ctl", null, c.panel); H("div", "ctl-top", "<span>Pour in</span>", wP);
+    var pBtn = U.buttons(wP, LQ.map(function (l, k) { return { label: l[0], on: function () { pour(k); } }; }));
+    var wD = H("div", "ctl", null, c.panel); H("div", "ctl-top", "<span>Drop in</span>", wD);
+    var dBtn = U.buttons(wD, OB.map(function (o, i) { return { label: o[0], on: function () { drop(i); } }; }));
+    U.buttons(c.panel, [{ label: "Empty the cylinder", on: empty }]);
+    function btns() { pBtn.forEach(function (b, k) { b.disabled = !!st.poured[k]; }); dBtn.forEach(function (b, i) { b.disabled = st.obs[i].in || !!st.obs[i].drop; }); }
+
+    var T = 0, sig = "";
+    c.loop(function (dt) {
+      if (!dt) return; dt = Math.min(dt, 0.05); T += dt; var rnd = Math.random, changed = false;
+      /* the pour */
+      var P = st.pouring;
+      if (P) {
+        var l = LQ[P.k], dur = l[4], tip = A.ease(P.t / 0.6) - A.ease((P.t - dur - 0.6) / 0.6), flow = clamp((P.t - 0.45) / dur, 0, 1), before = st.h[P.k];
+        P.t += dt; st.h[P.k] = A.ease(flow); var sx = cx + 26, sy = gTop - 18;
+        pb.setAttribute("opacity", clamp(Math.min(P.t / 0.25, (dur + 1.45 - P.t) / 0.25), 0, 1).toFixed(2));
+        pb.setAttribute("transform", "translate(" + (sx + 70 * (1 - tip)) + "," + (sy - 14 * (1 - tip)) + ") rotate(" + (360 - 115 * tip) + ") translate(0,83)");
+        if (flow > 0 && flow < 1) {
+          var s = stack(), ty = base, j; for (j = 0; j < s.length; j++) if (s[j][0] === P.k) { ty = s[j][1] + 2; break; }
+          var x2 = sx - 6 + Math.sin(T * 13) * 1.2, wdt = P.k === 0 ? 5.5 : 3.6;
+          set(stream, { d: "M" + sx + "," + sy + "Q" + (sx - 6) + "," + (sy + 20) + " " + (sx - 6) + "," + (sy + 44) + "L" + x2.toFixed(1) + "," + ty.toFixed(1), stroke: "url(#kL" + P.k + ")", "stroke-width": wdt, opacity: 0.95 });
+          if (rnd() < dt * 18) wt.disturb(sx - 6, 18 + rnd() * 18, 10); if (rnd() < dt * 6) wt.bubble(sx - 6 + (rnd() - 0.5) * 8, surfY() + 8 + rnd() * 10, 1 + rnd());
+        } else stream.setAttribute("opacity", 0);
+        if (Math.abs(st.h[P.k] - before) > 1e-4) changed = true;
+        if (P.t > dur + 1.5) { st.pouring = null; stream.setAttribute("opacity", 0); pb.setAttribute("opacity", 0); c.changed(); out(); }
+      }
+      if (changed) layers();
+      /* the objects: carried over the rim, then weight, upthrust from each layer and drag */
+      var s2 = stack(), sy2 = surfY(), any = false;
+      st.obs.forEach(function (o, i) {
+        var hh = OB[i][2] / 2, rs = OB[i][1];
+        if (o.drop) { o.drop.t += dt; var e = A.ease(o.drop.t / 1.1), tx = LANES[i], ty0 = gTop - 26; o.x = o.drop.a[0] + (tx - o.drop.a[0]) * e; o.y = o.drop.a[1] + (ty0 - o.drop.a[1]) * e - Math.sin(e * Math.PI) * 40;
+          if (o.drop.t >= 1.1) { o.drop = null; o.in = true; o.v = 60; o.calm = 0; o.still = false; o.wet = false; place(); } any = true; return; }
+        if (!o.in) return;
+        var n = Math.max(1, Math.ceil(dt / 0.004)), d = dt / n, a = 0, k;
+        for (k = 0; k < n; k++) {
+          var top = o.y - hh, bot = o.y + hh, B = 0, D = 0.6, Q = 0;
+          s2.forEach(function (L) { var ov = Math.max(0, Math.min(L[2], bot) - Math.max(L[1], top)) / (2 * hh); B += LQ[L[0]][1] * ov; D += LQ[L[0]][3] * ov; Q += LQ[L[0]][5] * ov; });
+          a = 1400 * (1 - B / rs) - D * o.v - Q * o.v * Math.abs(o.v); o.v += a * d; o.y += o.v * d;
+          if (o.y + hh >= base - 1) { o.y = base - 1 - hh; if (o.v > 0) o.v = o.v > 120 ? -o.v * 0.2 : 0; if (a > 0) a = 0; }
+        }
+        if (!o.wet && o.y + hh > sy2 && s2.length) { o.wet = true; wt.splash(o.x, clamp(o.v / 420, 0.2, 0.8), 2 * hh, 5); }
+        if (o.wet && o.y - hh > sy2 && !o.under) { o.under = true; for (k = 0; k < 4; k++) wt.bubble(o.x + (rnd() - 0.5) * 10, o.y, 1 + rnd() * 1.4); }
+        if (o.y + hh < sy2) { o.wet = false; o.under = false; }
+        o.calm = Math.abs(o.v) < 4 && Math.abs(a) < 30 ? o.calm + dt : 0;
+        var was = o.still; o.still = o.calm > 0.5; if (o.still !== was) { c.changed(); out(); }
+        obG[i].setAttribute("transform", "translate(" + o.x.toFixed(1) + "," + o.y.toFixed(1) + ")");
+        if (!o.still) any = true;
+      });
+      st.obs.forEach(function (o, i) { if (o.drop) obG[i].setAttribute("transform", "translate(" + o.x.toFixed(1) + "," + o.y.toFixed(1) + ")"); });
+      /* which object floats at the very top (for the grape challenge) */
+      var w3 = st.obs[3].in && st.obs[3].still ? where(3) : null, ot = w3 && w3.top ? 3 : -1; if (ot !== st.onTop) { st.onTop = ot; c.changed(); }
+      var sg = st.poured.join("") + (st.pouring ? "p" : "") + st.obs.map(function (o) { return (o.in ? 1 : 0) + (o.drop ? 2 : 0); }).join("");
+      if (sg !== sig) { sig = sg; btns(); }
+      wt.step(dt);
+    });
+    st.api = { pour: pour, drop: drop, empty: empty, stack: function () { return stack().map(function (L) { return [LQ[L[0]][0], +(L[2] - L[1]).toFixed(1)]; }); }, where: where, y: function (i) { return st.obs[i].y; }, surf: surfY };
+    shelf(); layers(); place(); btns(); out(); return { state: function () { return st; } };
+  } };
+})();
+
+</script>
+<script>
 /* Chapter 2, Forces and motion: the activities of lesson 1.1 Scalars and vectors (the pilot of the chapter, 2026-12-09).
    vecsort (sort quantities into scalars and vectors), tugwar (forces along one line), river (two velocities at right angles),
    scaledraw (the resultant of two forces at right angles by a scale drawing: draw, then measure with a ruler and a protractor). */
@@ -11533,8 +11732,15 @@ IGCSE.topic({ id: "1", title: "Motion, Forces and Energy",
       { part: "Density", sim: SIM.crown },
       { part: "Density", name: "Comparing materials", c: [10, 11] },
       { part: "Density", sim: SIM.density },
-      { part: "Using density", c: [12, 14, 15] }]; return b; })(IGCSE.pics["1.04"]),
-    ideas: [], sims: [SIM.meniscus, SIM.volmatch, SIM.crown, SIM.density],
+      { part: "Using density", name: "Float or sink?", c: [14], say: "You do not have to drop a thing in to know whether it floats. Compare two numbers: the density of the object and the density of the liquid.", ask: [
+        { q: "A plastic toy has a density of 0.95 g/cm³. Water has a density of 1.00 g/cm³. What does the toy do in water?", o: ["It floats", ["It sinks", "0.95 is less than 1.00, so the toy is less dense than the water."], ["It stays wherever you put it", "That only happens when the two densities are exactly the same."]], why: "An object floats if its density is less than the density of the liquid." },
+        { q: "A stone has a mass of 60 g and a volume of 20 cm³. What does it do in water?", o: ["It sinks: its density is 3.0 g/cm³", ["It floats: its density is 0.33 g/cm³", "You divided the volume by the mass. Density is mass ÷ volume: 60 ÷ 20."], ["It floats, because 60 g is a small mass", "Mass alone does not decide. Work out the density first: 60 ÷ 20 = 3.0 g/cm³."]], why: "ρ = m ÷ V = 60 g ÷ 20 cm³ = 3.0 g/cm³. That is more than 1.00 g/cm³, so the stone sinks." }] },
+      { part: "Using density", name: "Liquids float too", c: [15], say: "The same rule works for two liquids that do not mix: the less dense one floats on top.", ask: [
+        { q: "Liquid P has a density of 0.79 g/cm³ and liquid Q has a density of 1.26 g/cm³. They do not mix. Q is poured into a beaker first, then P. Where does P end up?", o: ["On top of Q", ["At the bottom, under Q", "The less dense liquid floats. 0.79 is less than 1.26."], ["Mixed through Q", "These two liquids do not mix, so they form two layers."]], why: "P is less dense than Q, so P forms the top layer, whatever order they are poured in." }] },
+      { part: "Using density", sim: SIM.column },
+      { part: "Using density", name: "Planets", c: [12], say: "Density works for things far too big to put in a measuring cylinder. Astronomers find a planet's mass and volume, then divide.", ask: [
+        { q: "Saturn has an average density of about 690 kg/m³. Water has a density of 1000 kg/m³. In a bath big enough, what would Saturn do?", o: ["Float", ["Sink", "690 is less than 1000, so Saturn is less dense than water."], ["Nobody can tell", "Compare the two densities: the one with the smaller density floats."]], why: "Saturn is less dense than water, so it would float. It is mostly hydrogen and helium gas. (No bath is that big, of course.)" }] }]; return b; })(IGCSE.pics["1.04"]),
+    ideas: [], sims: [SIM.meniscus, SIM.volmatch, SIM.crown, SIM.density, SIM.column],
     quick: [
       function () { var e = ri(60, 140), V = pick([50, 80, 100, 120]), r = pick([0.8, 0.9, 1.0, 1.2, 1.26]), full = +(e + V * r).toFixed(0); return { q: "An empty measuring cylinder has a mass of " + e + " g. With " + V + " cm³ of a liquid in it, the mass is " + full + " g. Calculate the density of the liquid.", unit: "g/cm³", a: (full - e) / V, tol: 0.03, sol: f("mass of liquid = " + full + " − " + e + " = " + (full - e) + " g, so <i>ρ</i> = " + fr((full - e) + " g", V + " cm³") + " = <b>" + sig((full - e) / V, 3) + " g/cm³</b>") }; },
       function () { var l = ri(2, 8), w = ri(2, 6), h = ri(2, 5), r = pick([0.7, 2.7, 7.8, 8.9, 11.4]), V = l * w * h; return { q: "A block measures " + l + " cm × " + w + " cm × " + h + " cm and has a mass of " + sig(V * r, 3) + " g. Calculate its density.", unit: "g/cm³", a: r, tol: 0.03, sol: f("<i>V</i> = " + l + " × " + w + " × " + h + " = " + V + " cm³, so <i>ρ</i> = " + fr(sig(V * r, 3) + " g", V + " cm³") + " = <b>" + r + " g/cm³</b>") }; },
