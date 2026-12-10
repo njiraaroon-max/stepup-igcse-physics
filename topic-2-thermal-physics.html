@@ -1201,7 +1201,7 @@ var prog = LS.get("progress", {}), learn = LS.get("learn", {}), tags = LS.get("t
 function L(sub) { learn[sub] = learn[sub] || { ch: {}, qc: {} }; return learn[sub]; }
 
 /* ---------- topic page ---------- */
-var PAGES = [{ id: "1", file: "topic-1-motion-forces-energy.html", title: "Motion, Forces and Energy" }, { id: "2", file: "topic-2-thermal-physics.html", title: "Thermal Physics" }];
+var PAGES = [{ id: "1", file: "topic-1-motion-forces-energy.html", title: "Motion, Forces and Energy" }, { id: "2", file: "topic-2-thermal-physics.html", title: "Thermal Physics" }, { id: "3", file: "topic-3-waves.html", title: "Waves" }, { id: "4", file: "topic-4-electricity-magnetism.html", title: "Electricity and Magnetism" }];
 function topic(T) {
   var HAVE = !!window.QB, QB = window.QB || { topics: window.IGCSE_SYLLABUS || [], questions: [] }, Q = QB.questions, meta = {};
   var PUB = !HAVE && !!window.IGCSE_PUBLIC; /* the online copy: lessons only, no past-paper questions and no Question Bank */
