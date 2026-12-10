@@ -953,6 +953,16 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .qc .sf-sup{display:inline-flex;align-items:center;gap:3px;margin-top:-16px}
 .qc input.sf-p{width:64px;padding:4px 7px;font-size:14px;border-radius:10px}
 .qc .sf-pm{min-width:0;padding:3px 8px;font-size:13px;border-radius:9px}
+
+/* dashboard: one card per chapter, no lesson list */
+a.dc-go{display:flex;flex-direction:column;gap:9px;padding:14px 16px 16px;text-decoration:none;color:var(--ink)}
+a.dc-go:hover{background:#faf9f3}
+.dc-meta{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#5b6472}
+.dc-bar{height:8px;border-radius:99px;background:#ecebe3;overflow:hidden}.dc-bar i{display:block;height:100%;border-radius:99px;background:var(--oc)}
+a.dc-go strong{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:16px;font-weight:800}
+a.dc-go strong small{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--night);color:var(--sun);border-radius:999px;padding:2px 10px}
+a.dc-go.next{background:var(--sun-soft)}
+a.dc-go.full .dc-meta span:last-child{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -1478,8 +1488,11 @@ function topic(T) {
       var card = H("section", "dc", null, g), cs = 0, ct = 0; card.style.setProperty("--oc", c.color);
       c.subs.forEach(function (id) { ct += missions(subById(id)).length; cs += starCount(subById(id)); });
       var pic = H("a", "dc-pic", "<b>" + c.n + "</b><span>" + c.title + "</span><em" + (ct && cs >= ct ? ' class="full">✓ Complete' : ">★ " + cs + " / " + ct) + "</em>", card); pic.href = "#ch" + c.n; pic.setAttribute("aria-label", "Chapter " + c.n + ": " + c.title); if (IMG[c.img]) pic.style.backgroundImage = "url(" + IMG[c.img] + ")";
-      var ul = H("div", "dc-ls", null, card);
-      c.subs.forEach(function (id) { var s = subById(id), a = H("a", "dc-l" + (s === nx ? " next" : ""), "<b>" + M(s).no + "</b><span>" + M(s).title + "</span>" + starsHTML(s), ul); a.href = resume(s); if (s === nx) a.setAttribute("data-badge", pct(s) ? "Carry on" : "Start here"); });
+      /* only the chapter here (his request 2026-12-10): the lessons are listed inside the chapter, so the dashboard shows the whole topic at a glance */
+      var subs = c.subs.map(subById), nd = subs.filter(complete).length, pc = Math.round(subs.reduce(function (t, s) { return t + pct(s); }, 0) / subs.length), here = subs.indexOf(nx) >= 0;
+      var go = H("a", "dc-go" + (here ? " next" : "") + (nd === subs.length ? " full" : ""), '<div class="dc-meta"><span>' + subs.length + (subs.length > 1 ? " lessons" : " lesson") + "</span><span>" + (nd === subs.length ? "all done ✓" : nd + " done") + "</span></div>" +
+        '<div class="dc-bar"><i style="width:' + pc + '%"></i></div><strong>' + (here ? "<small>" + (pct(nx) ? "Carry on" : "Start here") + "</small>" + M(nx).no + " " + M(nx).title : "Open the chapter") + " ▶</strong>", card);
+      go.href = "#ch" + c.n;
     });
     H("p", "mute dash-note", (PUB ? "Each lesson has up to two stars: finish its activities and its warm-up questions." : "Each lesson has up to three stars: finish its activities, its warm-up questions and five exam questions.") + (T.note ? " " + T.note : ""), leaf);
     var f = foot(leaf, null, ["ch" + CH[0].n, "Chapter " + CH[0].n]); f.hidden = true;
