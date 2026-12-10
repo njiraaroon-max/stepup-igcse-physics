@@ -217,6 +217,8 @@ function render(box, q, opts) {
   });
   var ctl = {
     state: function () { return state; },
+    /* the answer boxes in order: [{key: part label such as "1(b)(i)", el}] (teacher pages hang things under them) */
+    answers: function () { return Object.keys(anchor).map(function (bi) { return { key: T.b[bi].key, el: anchor[bi] }; }); },
     /* multiple choice: show which option was right */
     paint: function (answer) { locked = true; root.classList.add("done"); picks.forEach(function (p) { p.el.classList.toggle("right", p.l === answer); p.el.classList.toggle("wrong", p.l === state.pick && p.l !== answer); }); },
     lock: function (v) { locked = v !== false; root.classList.toggle("done", locked); if (!mcq) Array.prototype.forEach.call(root.querySelectorAll("textarea,input.tq-cell,.tq-crow input,.tq-gline input"), function (i) { i.readOnly = locked; }); },
