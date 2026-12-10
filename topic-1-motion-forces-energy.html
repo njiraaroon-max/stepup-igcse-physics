@@ -947,6 +947,12 @@ input.num-no{animation:numNo .32s;border-color:var(--bad-deep)!important;box-sha
 .s3-b.s3-pz.on{background:#6741d9;color:#fff}.s3-b:disabled{opacity:.45;cursor:default}
 .sx-z{cursor:pointer}
 .katex:has(.mfrac){display:inline-block;margin:.28em 0 .22em}
+
+/* standard-form answer: [number] × 10^[power] */
+.qc .sf-x{display:inline-flex;align-items:flex-start;gap:2px;font-size:17px;font-weight:600}
+.qc .sf-sup{display:inline-flex;align-items:center;gap:3px;margin-top:-16px}
+.qc input.sf-p{width:64px;padding:4px 7px;font-size:14px;border-radius:10px}
+.qc .sf-pm{min-width:0;padding:3px 8px;font-size:13px;border-radius:9px}
 </style>
 </head>
 <body>
@@ -1286,31 +1292,46 @@ function topic(T) {
     var box = H("div", "qc", null, card);
     sub.quick.forEach(function (gen, i) {
       var q = H("div", "q" + (st.qc[i] ? " ok" : ""), null, box);
-      function make() {
-        var d = gen(); q.innerHTML = "";
+      /* a question answered right is kept (question, numbers and the answer typed) so it is still there next time */
+      function make(saved) {
+        var d = saved || gen(); q.innerHTML = "";
         H("div", null, "<b>" + (i + 1) + ".</b> " + d.q, q);
         var row = H("div", "ans", null, q), fb, sol;
-        function right() { q.classList.add("ok"); st.qc[i] = true; LS.set("learn", learn); buildNav(sub.id); }
+        function right(ans) { q.classList.add("ok"); var k = {}; for (var x in d) if (x !== "ans") k[x] = d[x]; k.ans = ans; st.qc[i] = k; LS.set("learn", learn); buildNav(sub.id); }
+        function kept() { fb.className = "fb ok"; fb.textContent = "Correct"; sol.hidden = false; }
         if (d.choices) {
           d.choices.forEach(function (ch, j) { var b = H("button", "btn sm", ch, row); b.type = "button"; b.onclick = function () {
             var ok = j === d.a; fb.className = "fb " + (ok ? "ok" : "bad"); fb.textContent = ok ? "Correct" : "Not quite — see the explanation"; sol.hidden = false;
-            Array.prototype.forEach.call(row.querySelectorAll("button.ch-opt"), function (x, k) { x.disabled = true; if (k === d.a) x.classList.add("pri"); }); if (ok) right(); };
+            Array.prototype.forEach.call(row.querySelectorAll("button.ch-opt"), function (x, k) { x.disabled = true; if (k === d.a) x.classList.add("pri"); }); if (ok) right(j); };
             b.classList.add("ch-opt"); });
-          var nq = H("button", "btn sm", "New question", row); nq.onclick = make; fb = H("span", "fb", "", row); sol = H("div", "sol", d.sol, q); sol.hidden = true;
+          var nq = H("button", "btn sm", "New question", row); nq.onclick = function () { make(); }; fb = H("span", "fb", "", row); sol = H("div", "sol", d.sol, q); sol.hidden = true;
+          if (saved) { Array.prototype.forEach.call(row.querySelectorAll("button.ch-opt"), function (x, k) { x.disabled = true; if (k === d.a) x.classList.add("pri"); }); kept(); }
           return;
         }
-        var inp = H("input", null, null, row); inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "answer"; inp.setAttribute("aria-label", "Answer to question " + (i + 1));
+        var inp = H("input", null, null, row), pw = null; inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "answer"; inp.setAttribute("aria-label", "Answer to question " + (i + 1));
+        if (d.sf) {                    /* standard form: [number] × 10^[power], as it is written on paper */
+          inp.className = "sf-m"; inp.placeholder = "number";
+          var tn = H("span", "sf-x", "× 10", row), sup = H("span", "sf-sup", null, tn), sg = H("button", "btn sm sf-pm", "±", sup);
+          pw = H("input", "sf-p", null, sup); pw.type = "text"; pw.inputMode = "decimal"; pw.placeholder = "power"; pw.setAttribute("aria-label", "Power of ten for question " + (i + 1));
+          sg.type = "button"; sg.title = "Make the power negative or positive"; sg.onclick = function () { var v = pw.value.trim(); pw.value = v.charAt(0) === "-" ? v.slice(1) : "-" + v; pw.focus(); };
+          sup.insertBefore(pw, sg);
+        }
         H("span", null, d.unit, row);
         var chk = H("button", "btn sm pri", "Check", row), nw = H("button", "btn sm", "New numbers", row); fb = H("span", "fb", "", row); sol = H("div", "sol", d.sol, q); sol.hidden = true;
         function check() {
-          var v = num(inp.value); if (isNaN(v)) { fb.className = "fb bad"; fb.textContent = "Type a number"; return; }
+          var v = num(inp.value), p = pw ? (pw.value.trim() === "" ? NaN : num(pw.value)) : 0;
+          if (isNaN(v)) { fb.className = "fb bad"; fb.textContent = pw ? "Type the number in the first box" : "Type a number"; return; }
+          if (isNaN(p)) { fb.className = "fb bad"; fb.textContent = "Type the power of ten in the small box"; return; }
+          var mm = Math.abs(num(inp.value)); v = v * Math.pow(10, p);
           var ok = Math.abs(v - d.a) <= Math.max(Math.abs(d.a) * (d.tol || 0.02), d.abs || 1e-9);
+          if (ok && pw && !(mm >= 1 && mm < 10)) { fb.className = "fb bad"; fb.textContent = "Right value, but in standard form the first number is from 1 to 9.99…"; return; }
           fb.className = "fb " + (ok ? "ok" : "bad"); fb.textContent = ok ? "Correct" : "Not quite — see the working"; sol.hidden = false;
-          if (ok) right();
+          if (ok) right(pw ? [inp.value, pw.value] : inp.value);
         }
-        chk.onclick = check; inp.onkeydown = function (e) { if (e.key === "Enter") check(); }; nw.onclick = make;
+        chk.onclick = check; inp.onkeydown = function (e) { if (e.key === "Enter") check(); }; if (pw) pw.onkeydown = inp.onkeydown; nw.onclick = function () { make(); };
+        if (saved) { if (pw && Array.isArray(d.ans)) { inp.value = d.ans[0]; pw.value = d.ans[1]; } else if (d.ans != null) inp.value = d.ans; kept(); }
       }
-      make();
+      var sv = st.qc[i]; make(sv && typeof sv === "object" && sv.q ? sv : null);
     });
   }
 
@@ -11698,8 +11719,8 @@ IGCSE.topic({ id: "1", title: "Motion, Forces and Energy",
       function () { var n = ri(2, 9), k = pick([3, 4, 5, 6]); return { q: "Write " + n + " × 10<sup>" + k + "</sup> as an ordinary number.", unit: "", a: n * Math.pow(10, k), tol: 0.0001, sol: f(n + " × 10<sup>" + k + "</sup> = " + n + " followed by " + k + " zeros = <b>" + (n * Math.pow(10, k)).toLocaleString("en-US") + "</b>") }; },
       function () { var m = ri(11, 95) / 10, k = pick([2, 3, 4]), v = m / Math.pow(10, k); return { q: "Write " + m + " × 10<sup>−" + k + "</sup> as an ordinary number.", unit: "", a: v, tol: 0.0001, sol: f("Move the point " + k + " places to the left: <b>" + v.toFixed(k + 1) + "</b>") }; },
       function () { var it = pick([[45000, 4], [780000, 5], [0.0032, -3], [0.00061, -4], [9600000, 6], [0.025, -2]]); return { q: "The number " + (it[0] >= 1000 ? it[0].toLocaleString("en-US") : String(it[0])) + " is written in standard form as <i>a</i> × 10<sup><i>n</i></sup>. What is <i>n</i>?", unit: "", a: it[1], abs: 0.01, tol: 0.0001, sol: f("The point moves " + Math.abs(it[1]) + " places to the " + (it[1] > 0 ? "left, so <i>n</i> = <b>" + it[1] : "right, so <i>n</i> = <b>−" + (-it[1])) + "</b>") }; },
-      function () { var n = rs(400, 700, 10); return { q: "Green light has a wavelength of " + n + " nm. Write this in metres. (You can type it like 5.2e-7.)", unit: "m", a: n * 1e-9, tol: 0.001, sol: f(n + " nm = " + n + " × 10<sup>−9</sup> m = <b>" + (n / 100) + " × 10<sup>−7</sup> m</b>") }; },
-      function () { var n = rs(88, 108, 0.5); return { q: "A radio station broadcasts at " + n + " MHz. Write this frequency in hertz. (You can type it like 9.6e7.)", unit: "Hz", a: n * 1e6, tol: 0.001, sol: f(n + " MHz = " + n + " × 10<sup>6</sup> Hz = <b>" + sig(n * 1e6, 4) + " Hz</b>") }; }] },
+      function () { var n = rs(400, 700, 10); return { q: "Green light has a wavelength of " + n + " nm. Write this in metres, in standard form.", sf: true, unit: "m", a: n * 1e-9, tol: 0.001, sol: f(n + " nm = " + n + " × 10<sup>−9</sup> m = <b>" + (n / 100) + " × 10<sup>−7</sup> m</b>") }; },
+      function () { var n = rs(88, 108, 0.5); return { q: "A radio station broadcasts at " + n + " MHz. Write this frequency in hertz, in standard form.", sf: true, unit: "Hz", a: n * 1e6, tol: 0.001, sol: f(n + " MHz = " + n + " × 10<sup>6</sup> Hz = <b>" + (n >= 100 ? +(n / 100).toPrecision(6) + " × 10<sup>8</sup>" : +(n / 10).toPrecision(6) + " × 10<sup>7</sup>") + " Hz</b>") + " (" + sig(n * 1e6, 4) + " Hz)" }; }] },
 
   { id: "1.02", no: "1.02", title: "A system of units", bank: ["1.1"], take: function (q, sub) { return String(q.component) === "2" && /^1\./.test(sub) && UNITQ.test(q.text || ""); }, spreads: ["1.2"],
     book: (function (b) { b.flow = [
@@ -11727,7 +11748,7 @@ IGCSE.topic({ id: "1", title: "Motion, Forces and Energy",
       function () { var n = ri(1205, 9870); return { q: "Write " + n + " mm in metres.", unit: "m", a: n / 1000, tol: 0.001, sol: f(n + " mm = " + n + " × 10<sup>−3</sup> m = <b>" + n / 1000 + " m</b>") + " A metre is a bigger unit, so the number gets smaller." }; },
       function () { var n = rs(250, 4750, 50); return { q: "Write " + n + " g in kilograms.", unit: "kg", a: n / 1000, tol: 0.001, sol: f(n + " g = " + fr(n, "1000") + " kg = <b>" + n / 1000 + " kg</b>") }; },
       function () { var n = ri(3, 48); return { q: "A lorry carries " + n + " t of sand. Write this mass in kilograms.", unit: "kg", a: n * 1000, tol: 0.001, sol: f(n + " t = " + n + " × 1000 kg = <b>" + sig(n * 1000, 4) + " kg</b>") }; },
-      function () { var n = ri(12, 95); return { q: "A flash lasts " + n + " μs. Write this time in seconds. (You can type it like 6.2e-5.)", unit: "s", a: n * 1e-6, tol: 0.001, sol: f(n + " μs = " + n + " × 10<sup>−6</sup> s = <b>" + (n / 10) + " × 10<sup>−5</sup> s</b>") + ", which is " + (n * 1e-6).toFixed(6) + " s." }; },
+      function () { var n = ri(12, 95); return { q: "A flash lasts " + n + " μs. Write this time in seconds, in standard form.", sf: true, unit: "s", a: n * 1e-6, tol: 0.001, sol: f(n + " μs = " + n + " × 10<sup>−6</sup> s = <b>" + (n / 10) + " × 10<sup>−5</sup> s</b>") + ", which is " + (n * 1e-6).toFixed(6) + " s." }; },
       function () { var N = pick([200, 250, 500]), m = rs(1, 3, 0.25); return { q: "A pack of " + N + " sheets of paper has a mass of " + m.toFixed(2) + " kg. Calculate the mass of one sheet, in grams.", unit: "g", a: m * 1000 / N, sol: f(m.toFixed(2) + " kg = " + m * 1000 + " g, so one sheet = " + fr(m * 1000 + " g", N) + " = <b>" + sig(m * 1000 / N, 3) + " g</b>") }; }] },
 
   { id: "1.03", no: "1.03", title: "Measuring length and time", bank: ["1.1"], take: function (q, sub) { var t = q.text || ""; return sub === "1.1" && !VECQ.test(t) && !VOLQ.test(t) && !UNITQ.test(t); }, spreads: ["1.3"],
