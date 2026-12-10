@@ -2601,8 +2601,10 @@ function work(spec) { return function (s) {
   function line(L) {
     var size = L.size || 14.5, tx = S("text", { x: L.x || 16, y: L.y, "text-anchor": "start", style: "font-family:" + (L.typed ? TYPED : HAND) + ";font-size:" + size + "px;font-weight:" + (L.typed ? 700 : 600) + ";fill:" + (L.typed ? "#1b2333" : INK) }, s), at = 0, back = 0, runs = {};
     function add(parts, col, st) { parts.forEach(function (q) {
-      if (typeof q === "string" || Array.isArray(q)) { var up = Array.isArray(q), t = (up ? q[0] : q).replace(/ /g, "\u00a0"), ts = document.createElementNS(NS, "tspan"); ts.textContent = t;   /* hard spaces: SVG would fold several into one and the character positions would be off */
-        if (up) { ts.setAttribute("dy", (-size * 0.4 + back).toFixed(2)); ts.style.fontSize = (size * 0.68).toFixed(1) + "px"; back = size * 0.4; } else if (back) { ts.setAttribute("dy", back.toFixed(2)); back = 0; }
+      if (typeof q === "string" || Array.isArray(q)) { var dn = Array.isArray(q) && q[1] === "sub", up = Array.isArray(q) && !dn, t = (Array.isArray(q) ? q[0] : q).replace(/ /g, "\u00a0"), ts = document.createElementNS(NS, "tspan"); ts.textContent = t;   /* hard spaces: SVG would fold several into one and the character positions would be off */
+        if (up) { ts.setAttribute("dy", (-size * 0.4 + back).toFixed(2)); ts.style.fontSize = (size * 0.68).toFixed(1) + "px"; back = size * 0.4; }
+        else if (dn) { ts.setAttribute("dy", (size * 0.25 + back).toFixed(2)); ts.style.fontSize = (size * 0.68).toFixed(1) + "px"; back = -size * 0.25; }   /* ["1", "sub"]: a subscript (the handwriting font draws ₁ ₂ as raised numbers) */
+        else if (back) { ts.setAttribute("dy", back.toFixed(2)); back = 0; }
         if (col) ts.style.fill = col; tx.appendChild(ts); if (st > L.st) hold(ts, st, 0.25); at += t.length; }
       else if (q.fr) { var k0 = tx.childNodes.length; add(q.fr[0], q.c || col, q.st || st); var k1 = tx.childNodes.length; add(q.fr[1], q.c || col, q.st || st);   /* a fraction written by hand: top over a bar over bottom */
         var kids = [].slice.call(tx.childNodes); fracs.push({ tx: tx, n: kids.slice(k0, k1), d: kids.slice(k1), size: size, st: Math.max(q.st || st, L.st || 0), c: q.c || col || (L.typed ? "#1b2333" : INK) }); }
@@ -3690,8 +3692,8 @@ PICS["8.05"] = { title: "Resistance and Ohm's law", img: "l805", goal: "What res
   /* 7 */ { h: "Example: twice as long, three times the area", t: Sb + "Two copper wires: wire 1 has length <i>l</i> and area <i>A</i>; wire 2 has length 2<i>l</i> and area 3<i>A</i>. How does the resistance of wire 2 compare with wire 1? Press Start.",
     draw: work({ lines: [
       { y: 20, typed: 1, size: 12.5, parts: ["Same material, so ρ cancels."] },
-      { y: 56, st: 1, size: 13.5, parts: [{ fr: [["R₂"], ["R₁"]] }, " = ", { fr: [["l₂"], ["l₁"]] }, " × ", { fr: [["A₁"], ["A₂"]] }] },
-      { y: 98, st: 2, size: 13.5, parts: [{ fr: [["R₂"], ["R₁"]] }, " = ", { fr: [["2l"], ["l"]] }, " × ", { fr: [["A"], ["3A"]] }, " = ", { c: RED, p: [{ fr: [["2"], ["3"]] }] }] }],
+      { y: 56, st: 1, size: 13.5, parts: [{ fr: [["R", ["2", "sub"]], ["R", ["1", "sub"]]] }, " = ", { fr: [["l", ["2", "sub"]], ["l", ["1", "sub"]]] }, " × ", { fr: [["A", ["1", "sub"]], ["A", ["2", "sub"]]] }] },
+      { y: 98, st: 2, size: 13.5, parts: [{ fr: [["R", ["2", "sub"]], ["R", ["1", "sub"]]] }, " = ", { fr: [["2l"], ["l"]] }, " × ", { fr: [["A"], ["3A"]] }, " = ", { c: RED, p: [{ fr: [["2"], ["3"]] }] }] }],
       say: ["", "Divide the two equations: the ρ cancels because both wires are copper.", "The longer wire has twice the resistance, the thicker one a third: overall 2/3. Wire 2 has two thirds of the resistance of wire 1."] }) },
   /* 8 */ { h: "Three times the diameter", t: Sb + "Wire X has a resistance of 18 Ω. Wire Y is made of the same material, at the same temperature, and is the same length as X, but has 3 times the diameter. What is the resistance of Y?",
     fill: { label: "Resistance of wire Y =", num: 2, unit: "Ω", tol: 1e-6, why: "$\\dfrac{R_Y}{R_X} = \\left(\\dfrac{d_X}{d_Y}\\right)^2 = \\left(\\dfrac{d}{3d}\\right)^2 = \\dfrac{1}{9}$, so $R_Y = \\dfrac{18}{9} = 2$ Ω.", hint: "Same ρ and same length. The area depends on the diameter squared.", bad: [[6, "Area goes with diameter <b>squared</b>: 3 times the diameter is 9 times the area."], [54, "A thicker wire has a <b>smaller</b> resistance."], [162, "A thicker wire has a smaller resistance: divide by 9."]] },
@@ -3706,9 +3708,9 @@ PICS["8.05"] = { title: "Resistance and Ohm's law", img: "l805", goal: "What res
   /* 10 */ { h: "The resistance of wire B", t: Sb + "Now find the resistance of wire B, which is longer and thinner than wire A. Press Start.",
     draw: work({ lines: [
       { y: 20, typed: 1, size: 12.5, parts: ["Wire A = 1, wire B = 2. Same ρ."] },
-      { y: 54, st: 1, size: 13, parts: [{ fr: [["R₂"], ["R₁"]] }, " = ", { fr: [["l₂"], ["l₁"]] }, " × ", { fr: [["A₁"], ["A₂"]] }] },
-      { y: 92, st: 2, size: 13, parts: [{ fr: [["R₂"], ["25"]] }, " = ", { fr: [["2500"], ["1000"]] }, " × ", { fr: [["2.0"], ["0.5"]] }, " = 2.5 × 4"] },
-      { y: 120, st: 3, size: 14, parts: ["R₂ = 25 × 10 = ", { c: RED, p: ["250 Ω"] }] }],
+      { y: 54, st: 1, size: 13, parts: [{ fr: [["R", ["2", "sub"]], ["R", ["1", "sub"]]] }, " = ", { fr: [["l", ["2", "sub"]], ["l", ["1", "sub"]]] }, " × ", { fr: [["A", ["1", "sub"]], ["A", ["2", "sub"]]] }] },
+      { y: 92, st: 2, size: 13, parts: [{ fr: [["R", ["2", "sub"]], ["25"]] }, " = ", { fr: [["2500"], ["1000"]] }, " × ", { fr: [["2.0"], ["0.5"]] }, " = 2.5 × 4"] },
+      { y: 120, st: 3, size: 14, parts: ["R", ["2", "sub"], " = 25 × 10 = ", { c: RED, p: ["250 Ω"] }] }],
       say: ["", "Wire B is longer (more resistance) and thinner (more resistance again).", "2.5 times as long and a quarter of the area: 2.5 × 4 = 10 times the resistance.", "So wire B has a resistance of 250 Ω."] }) },
   /* 11 */ { h: "A 20 Ω piece of wire B", t: Sb + "Wire B is 2500 mm long with a resistance of 250 Ω. What length of wire B would you need to make a 20 Ω resistor?",
     fill: { label: "Length of wire B for 20 Ω =", num: 200, unit: "mm", tol: 0.5, why: "$\\dfrac{250}{20} = \\dfrac{2500}{l}$, so $l = \\dfrac{20 \\times 2500}{250} = 200$ mm.", hint: "Same wire: resistance is proportional to length.", bad: [[31250, "Upside down: a smaller resistance needs a shorter piece."]] },
@@ -3940,14 +3942,14 @@ PICS["8.06"] = { title: "Series and parallel circuits", img: "l806", goal: "How 
     draw: work({ lines: [
       { y: 18, st: 1, size: 13, parts: ["R = 3 + 6 = 9 Ω"] },
       { y: 50, st: 2, size: 13, parts: ["I = ", { fr: [["V"], ["R"]] }, " = ", { fr: [["18"], ["9"]] }, " = ", { c: RED, p: ["2 A"] }] },
-      { y: 86, st: 3, size: 13, parts: ["V₁ = 2 × 3 = ", { c: RED, p: ["6 V"] }] },
-      { y: 112, st: 3, size: 13, parts: ["V₂ = 2 × 6 = ", { c: RED, p: ["12 V"] }] }],
+      { y: 86, st: 3, size: 13, parts: ["V", ["1", "sub"], " = 2 × 3 = ", { c: RED, p: ["6 V"] }] },
+      { y: 112, st: 3, size: 13, parts: ["V", ["2", "sub"], " = 2 × 6 = ", { c: RED, p: ["12 V"] }] }],
       say: ["", "In series the resistances add up.", "Ohm's law for the whole circuit gives the current, the same everywhere.", "Ohm's law again for each resistor, with the same 2 A. Check: 6 V + 12 V = 18 V, the supply p.d."] }) },
   /* 11 */ { h: "Example 2: in parallel", t: "The same 18 V supply is now connected to the 3 Ω and 6 Ω resistors in parallel. Find the combined resistance and each current. Press Start.",
     draw: work({ lines: [
       { y: 22, st: 1, size: 13, parts: ["R = ", { fr: [["3 × 6"], ["3 + 6"]] }, " = ", { fr: [["18"], ["9"]] }, " = 2 Ω"] },
       { y: 60, st: 2, size: 13, parts: ["I = ", { fr: [["18"], ["2"]] }, " = ", { c: RED, p: ["9 A"] }] },
-      { y: 98, st: 3, size: 13, parts: ["I₁ = ", { fr: [["18"], ["3"]] }, " = ", { c: RED, p: ["6 A"] }, ",  I₂ = ", { fr: [["18"], ["6"]] }, " = ", { c: RED, p: ["3 A"] }] }],
+      { y: 98, st: 3, size: 13, parts: ["I", ["1", "sub"], " = ", { fr: [["18"], ["3"]] }, " = ", { c: RED, p: ["6 A"] }, ",  I", ["2", "sub"], " = ", { fr: [["18"], ["6"]] }, " = ", { c: RED, p: ["3 A"] }] }],
       say: ["", "Product over sum: the combined resistance is 2 Ω, less than either resistor.", "The supply current from Ohm's law for the whole circuit.", "Each branch has the full 18 V across it. Check: 6 A + 3 A = 9 A, the supply current."] }) },
   /* 12 */ { h: "Circuit A: the current", t: "Circuit A: a 12 V supply is connected to two 4 Ω resistors in series. What is the current in the circuit?",
     fill: { label: "Current in circuit A =", num: 1.5, unit: "A", tol: 1e-6, why: "$R = 4 + 4 = 8$ Ω, so $I = \\dfrac{12}{8} = 1.5$ A.", hint: "First add the two resistances, then use $I = \\dfrac{V}{R}$.", bad: [[3, "That uses only one resistor. In series, add the resistances first."], [6, "That uses the parallel resistance. These are in series."], [96, "Divide: $I = \\dfrac{V}{R}$."]] },
@@ -4315,9 +4317,9 @@ PICS["8.08"] = { title: "Potential dividers and sensor circuits", img: "l808", f
   /* 2 */ { h: "The ratio rule", t: SB + " For two resistors in series the p.d.s are in the same ratio as the resistances: <b>$\\dfrac{V_1}{V_2} = \\dfrac{R_1}{R_2}$</b>. A 9 V supply across 3 kΩ and 6 kΩ: press Start.",
     draw: work({ lines: [
       { y: 19, typed: 1, size: 13, parts: ["9 V; 3 kΩ and 6 kΩ in series"] },
-      { y: 50, st: 1, size: 14, parts: [{ fr: [["V₁"], ["V₂"]] }, " = ", { fr: [["3"], ["6"]] }, " = ", { fr: [["1"], ["2"]] }] },
+      { y: 50, st: 1, size: 14, parts: [{ fr: [["V", ["1", "sub"]], ["V", ["2", "sub"]]] }, " = ", { fr: [["3"], ["6"]] }, " = ", { fr: [["1"], ["2"]] }] },
       { y: 84, st: 2, size: 14, parts: ["9 V shared 1 : 2"] },
-      { y: 112, st: 3, size: 14.5, parts: ["V₁ = 3 V, V₂ = ", { c: RED, p: ["6 V"] }] }],
+      { y: 112, st: 3, size: 14.5, parts: ["V", ["1", "sub"], " = 3 V, V", ["2", "sub"], " = ", { c: RED, p: ["6 V"] }] }],
       say: ["", "The p.d.s are in the ratio of the resistances: 3 to 6, which is 1 to 2.", "Three equal shares of 9 V, so each share is 3 V.", "The 6 kΩ resistor gets two shares: 6 V. Check: 3 + 6 = 9 V."] }) },
   /* 3 */ { h: "Your turn: the output voltage", t: SB + " A 12 V supply is connected across a 4 kΩ resistor and an 8 kΩ resistor in series. What is the p.d. across the 8 kΩ resistor?",
     fill: { label: "P.d. across the 8 kΩ resistor =", num: 8, unit: "V", why: "The ratio is 4 : 8 = 1 : 2, so the 8 kΩ resistor gets $\\dfrac{2}{3}$ of 12 V: $V = 12 \\times \\dfrac{8}{4 + 8} = 8$ V.", hint: "The bigger resistor takes the bigger share. Split 12 V in the ratio 4 : 8.", bad: [[4, "4 V is the share of the 4 kΩ resistor. The 8 kΩ resistor takes the bigger share."], [6, "The voltage is shared in the ratio of the resistances, not equally."], [24, "The two p.d.s must add up to 12 V."]] },

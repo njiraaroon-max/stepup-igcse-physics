@@ -2601,8 +2601,10 @@ function work(spec) { return function (s) {
   function line(L) {
     var size = L.size || 14.5, tx = S("text", { x: L.x || 16, y: L.y, "text-anchor": "start", style: "font-family:" + (L.typed ? TYPED : HAND) + ";font-size:" + size + "px;font-weight:" + (L.typed ? 700 : 600) + ";fill:" + (L.typed ? "#1b2333" : INK) }, s), at = 0, back = 0, runs = {};
     function add(parts, col, st) { parts.forEach(function (q) {
-      if (typeof q === "string" || Array.isArray(q)) { var up = Array.isArray(q), t = (up ? q[0] : q).replace(/ /g, "\u00a0"), ts = document.createElementNS(NS, "tspan"); ts.textContent = t;   /* hard spaces: SVG would fold several into one and the character positions would be off */
-        if (up) { ts.setAttribute("dy", (-size * 0.4 + back).toFixed(2)); ts.style.fontSize = (size * 0.68).toFixed(1) + "px"; back = size * 0.4; } else if (back) { ts.setAttribute("dy", back.toFixed(2)); back = 0; }
+      if (typeof q === "string" || Array.isArray(q)) { var dn = Array.isArray(q) && q[1] === "sub", up = Array.isArray(q) && !dn, t = (Array.isArray(q) ? q[0] : q).replace(/ /g, "\u00a0"), ts = document.createElementNS(NS, "tspan"); ts.textContent = t;   /* hard spaces: SVG would fold several into one and the character positions would be off */
+        if (up) { ts.setAttribute("dy", (-size * 0.4 + back).toFixed(2)); ts.style.fontSize = (size * 0.68).toFixed(1) + "px"; back = size * 0.4; }
+        else if (dn) { ts.setAttribute("dy", (size * 0.25 + back).toFixed(2)); ts.style.fontSize = (size * 0.68).toFixed(1) + "px"; back = -size * 0.25; }   /* ["1", "sub"]: a subscript (the handwriting font draws ₁ ₂ as raised numbers) */
+        else if (back) { ts.setAttribute("dy", back.toFixed(2)); back = 0; }
         if (col) ts.style.fill = col; tx.appendChild(ts); if (st > L.st) hold(ts, st, 0.25); at += t.length; }
       else if (q.fr) { var k0 = tx.childNodes.length; add(q.fr[0], q.c || col, q.st || st); var k1 = tx.childNodes.length; add(q.fr[1], q.c || col, q.st || st);   /* a fraction written by hand: top over a bar over bottom */
         var kids = [].slice.call(tx.childNodes); fracs.push({ tx: tx, n: kids.slice(k0, k1), d: kids.slice(k1), size: size, st: Math.max(q.st || st, L.st || 0), c: q.c || col || (L.typed ? "#1b2333" : INK) }); }
