@@ -65,7 +65,7 @@
     ["Engineer Symbol", null],
     ["Fraction Result", [["ab/c", 1], ["d/c", 1]]],
     ["Complex", null], ["Statistics", null], ["Spreadsheet", null], ["Equation/Func", [["On", 1], ["Off", 1]], "Complex Roots?"], ["Table", null],
-    ["Decimal Mark", null], ["Digit Separator", null], ["MultiLine Font", null], ["Contrast", null]
+    ["Decimal Mark", null], ["Digit Separator", [["On", 1], ["Off", 1]]], ["MultiLine Font", null], ["Contrast", null]
   ];
   /* typing one of these straight after an answer carries on from it: Ans + ... */
   var CARRY = { "+": 1, "−": 1, "×": 1, "÷": 1, "²": 1, "³": 1, "⁻¹": 1, "!": 1, "%": 1, "nPr": 1, "nCr": 1, "EXP": 1 };
@@ -82,13 +82,21 @@
     "⁻¹": '<span class="kc-pw">−1</span>', nPr: "<b>P</b>", nCr: "<b>C</b>", "π": '<i class="kc-pi">π</i>', e: "<i><b>e</b></i>", x: "<i>x</i>", y: "<i>y</i>",
     "sin⁻¹(": 'sin<span class="kc-pw">−1</span>(', "cos⁻¹(": 'cos<span class="kc-pw">−1</span>(', "tan⁻¹(": 'tan<span class="kc-pw">−1</span>(', "×": " × ", "÷": " ÷ ", "+": " + ", "−": " − "
   };
+  /* SETUP > Digit Separator (on unless the teacher turns it off): a comma every three digits of the whole-number part, in what is typed and in the answer */
+  var SEPON = true;
+  function g(x) { x = String(x); if (!SEPON) return x; var m = /^(\d+)(.*)$/.exec(x); return m && m[1].length > 3 ? m[1].replace(/\B(?=(\d{3})+$)/g, ",") + m[2] : x; }
+  var DIG = /^\d$/, SEPH = '<span class="kc-sep">,</span>';
   function fr(a, c) { return '<span class="kc-fr"><span>' + a + "</span><span>" + c + "</span></span>"; }
   function rt(inner, ix) { return '<span class="kc-sq">' + (ix ? '<span class="kc-ix">' + ix + "</span>" : "") + RAD + '<span class="kc-sqi">' + inner + "</span></span>"; }
   function hRow(row, cur) {
-    var h = "", here = cur && cur.row === row;
-    for (var i = 0; i <= row.length; i++) {
+    var h = "", here = cur && cur.row === row, comma = {}, i, j, k;
+    if (SEPON) for (i = 0; i < row.length; i++) if (DIG.test(row[i]) && !(i && (DIG.test(row[i - 1]) || row[i - 1] === "."))) {   /* the start of a whole number */
+      for (j = i; j < row.length && DIG.test(row[j]); j++);
+      for (k = i; k < j - 1; k++) if ((j - 1 - k) % 3 === 0) comma[k] = 1;
+    }
+    for (i = 0; i <= row.length; i++) {
       if (here && cur.i === i) h += '<i class="kc-cur"></i>';
-      if (i < row.length) h += hTok(row[i], cur);
+      if (i < row.length) h += hTok(row[i], cur) + (comma[i] ? SEPH : "");
     }
     return row.length || here ? h : '<span class="kc-box"></span>';
   }
@@ -129,31 +137,32 @@
   /* ---------- an answer as { h: html, s: text } ---------- */
   function decOut(f) {
     var m = (f.neg ? "−" : "") + f.m;
+    m = (f.neg ? "−" : "") + g(f.m);
     return { h: m + (f.x !== null ? '×10<span class="kc-pw">' + (f.x < 0 ? "−" : "") + Math.abs(f.x) + "</span>" : ""), s: (f.neg ? "-" : "") + f.m + (f.x !== null ? "×10^" + f.x : "") };
   }
   function exactOut(x, mixed) {
     var sg, n, w, r;
-    if (x.kind === "int") return { h: (x.n < 0 ? "−" : "") + E.babs(x.n), s: String(x.n) };
+    if (x.kind === "int") return { h: (x.n < 0 ? "−" : "") + g(E.babs(x.n)), s: String(x.n) };
     if (x.kind === "frac") {
       sg = x.n < 0; n = E.babs(x.n);
-      if (mixed && n > x.d) { w = n / x.d; r = n % x.d; return { h: (sg ? "−" : "") + w + fr(r, x.d), s: (sg ? "-" : "") + w + " " + r + "/" + x.d }; }
-      return { h: (sg ? "−" : "") + fr(n, x.d), s: (sg ? "-" : "") + n + "/" + x.d };
+      if (mixed && n > x.d) { w = n / x.d; r = n % x.d; return { h: (sg ? "−" : "") + g(w) + fr(g(r), g(x.d)), s: (sg ? "-" : "") + w + " " + r + "/" + x.d }; }
+      return { h: (sg ? "−" : "") + fr(g(n), g(x.d)), s: (sg ? "-" : "") + n + "/" + x.d };
     }
     if (x.kind === "pi") {
       sg = x.n < 0; n = E.babs(x.n);
-      if (x.d === B1) return { h: (sg ? "−" : "") + (n === B1 ? "" : n) + TOK["π"], s: (sg ? "-" : "") + (n === B1 ? "" : n) + "π" };
-      return { h: (sg ? "−" : "") + fr(n, x.d) + TOK["π"], s: (sg ? "-" : "") + n + "/" + x.d + "π" };
+      if (x.d === B1) return { h: (sg ? "−" : "") + (n === B1 ? "" : g(n)) + TOK["π"], s: (sg ? "-" : "") + (n === B1 ? "" : n) + "π" };
+      return { h: (sg ? "−" : "") + fr(g(n), g(x.d)) + TOK["π"], s: (sg ? "-" : "") + n + "/" + x.d + "π" };
     }
     var p = x.parts.map(function (q) {
       var a = E.babs(q.a), one = a === B1 && q.r !== B1;
-      return { neg: q.a < 0, h: q.r === B1 ? String(a) : (one ? "" : a) + rt(String(q.r)), s: q.r === B1 ? String(a) : (one ? "" : a) + "√" + q.r };
+      return { neg: q.a < 0, h: q.r === B1 ? g(a) : (one ? "" : g(a)) + rt(g(q.r)), s: q.r === B1 ? String(a) : (one ? "" : a) + "√" + q.r };
     });
     if (p.length === 1) {
       return x.d === B1 ? { h: (p[0].neg ? "−" : "") + p[0].h, s: (p[0].neg ? "-" : "") + p[0].s }
         : { h: (p[0].neg ? "−" : "") + fr(p[0].h, x.d), s: (p[0].neg ? "-" : "") + p[0].s + "/" + x.d };
     }
     var h = (p[0].neg ? "−" : "") + p[0].h + (p[1].neg ? " − " : " + ") + p[1].h, s = (p[0].neg ? "-" : "") + p[0].s + (p[1].neg ? "-" : "+") + p[1].s;
-    return x.d === B1 ? { h: h, s: s } : { h: fr(h, x.d), s: "(" + s + ")/" + x.d };
+    return x.d === B1 ? { h: h, s: s } : { h: fr(h, g(x.d)), s: "(" + s + ")/" + x.d };
   }
 
   /* ---------- the calculator itself ---------- */
@@ -163,7 +172,7 @@
       var vars = {}; E.VARS.forEach(function (k) { vars[k] = E.ZERO; });
       return { on: true, row: [], cur: null, done: false, res: null, hist: [], hi: -1, undo: null, shift: false, alpha: false, sto: false, screen: "calc", err: "", page: 0, sub: null, sel: 0, msg: "", todo: 0,
         mode: "calc", back: "calc", eq: null, pend: "simul",
-        setup: { io: 1, ang: "D", fmt: { k: "norm", n: 1 }, frac: "d/c", cplx: true }, ans: E.ZERO, vars: vars };
+        setup: { io: 1, ang: "D", fmt: { k: "norm", n: 1 }, frac: "d/c", cplx: true, sep: true }, ans: E.ZERO, vars: vars };
     }
     st = fresh(); st.cur = { row: st.row, i: 0 };
     if (saved) try {
@@ -296,6 +305,7 @@
       }
       else if (name === "Norm") s.fmt = { k: "norm", n: n };
       else if (name === "Equation/Func") s.cplx = n === 1;
+      else if (name === "Digit Separator") s.sep = n === 1;
       back();
       if (st.done) st.res.view = firstView();
     }
@@ -510,6 +520,7 @@
     }
     function lcd() {
       var s = st.setup, h, i, q = st.eq, sol = st.screen === "eqsol" ? q.sols[q.si] : null;
+      SEPON = s.sep !== false;
       if (!st.on) return "";
       var top = '<div class="kc-st">' + ind("s", "S", st.shift) + ind("a", "A", st.alpha) + ind("m", "M", !E.isZero(st.vars.M)) + ind("io", "STO", st.sto) + ind("io", "RCL", st.screen === "recall") +
         ind("mt", '√<i class="b"></i>', s.io === 1) + ind("ang", s.ang, true) + ind("fx", s.fmt.k === "fix" ? "FIX" : "SCI", s.fmt.k !== "norm") +
@@ -579,7 +590,7 @@
     ".kc-ex{position:absolute;left:8px;right:8px;top:16px;height:62px;padding-top:3px;overflow:hidden;white-space:nowrap;font:17px/1.3 'STIX Two Math','Cambria Math','Latin Modern Math','Times New Roman',Times,serif}",
     ".kc-rs{position:absolute;right:8px;bottom:5px;left:8px;text-align:right;white-space:nowrap;font:700 23px/1.1 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:.01em}.kc-rs .kc-fr{font-size:.66em;font-weight:700}.kc-rs .kc-pw{font-size:.6em;vertical-align:.75em}.kc-rs .kc-pi{font-family:'Times New Roman',serif;font-weight:700}",
     ".kc-fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-size:.88em;line-height:1.12}.kc-fr>span{display:block;padding:0 2px;min-width:.7em;text-align:center;white-space:nowrap}.kc-fr>span:first-child{align-self:stretch;border-bottom:1.5px solid currentColor;padding-bottom:1px}.kc-fr>span:last-child{padding-top:1px}",
-    ".kc-pw{display:inline-block;font-size:.68em;vertical-align:.6em;line-height:1.05;min-width:.3em}.kc-sb{display:inline-block;font-size:.68em;vertical-align:-.35em;line-height:1}.kc-e10{font-size:.68em;vertical-align:-.05em;letter-spacing:-.02em}.kc-ng{display:inline-block;font-size:.8em;vertical-align:.18em;margin-right:1px}",
+    ".kc-sep{display:inline-block;width:.32em;margin-right:-.04em;text-align:center}.kc-pw{display:inline-block;font-size:.68em;vertical-align:.6em;line-height:1.05;min-width:.3em}.kc-sb{display:inline-block;font-size:.68em;vertical-align:-.35em;line-height:1}.kc-e10{font-size:.68em;vertical-align:-.05em;letter-spacing:-.02em}.kc-ng{display:inline-block;font-size:.8em;vertical-align:.18em;margin-right:1px}",
     ".kc-sq{display:inline-flex;align-items:stretch;vertical-align:middle;margin:0 1px}.kc-rad{width:.6em;height:auto;min-height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;overflow:visible}.kc-rad path{vector-effect:non-scaling-stroke}.kc-sqi{border-top:1.5px solid currentColor;padding:1px 2px 0 1px;min-width:.55em;display:inline-block;margin-top:.5px}.kc-ix{font-size:.55em;align-self:flex-start;margin-right:-.3em}",
     ".kc-ab{display:inline-block;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;padding:0 3px;margin:0 2px;min-width:.6em}",
     ".kc-box{display:inline-block;width:.56em;height:.78em;border:1.2px solid currentColor;vertical-align:-.06em;margin:0 1.5px;opacity:.8}.kc-cur{display:inline-block;width:0;height:1.05em;border-left:2px solid currentColor;margin:0 -1px;vertical-align:-.18em;animation:kcblink 1s steps(1) infinite}",
