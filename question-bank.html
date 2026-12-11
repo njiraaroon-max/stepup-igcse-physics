@@ -335,8 +335,7 @@ td.num,th.num{text-align:right}
     </div>
     <div class="learn">
       <span class="eyebrow"><i></i>Learn it first</span>
-      <a class="lesson" href="topic-1-motion-forces-energy.html" style="--c:var(--t1);--cs:var(--t1s)"><span class="num">1</span><b>Motion, Forces and Energy</b><small>8 subtopics · 17 simulations</small><span class="go"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-      <a class="lesson" href="topic-2-thermal-physics.html" style="--c:var(--t2);--cs:var(--t2s)"><span class="num">2</span><b>Thermal Physics</b><small>3 subtopics · 10 simulations</small><span class="go"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      <a class="lesson" href="lessons.html" style="--c:var(--t1);--cs:var(--t1s)"><span class="num">1–4</span><b>All lessons</b><small>Topics 1 to 4 · 8 chapters on one page</small><span class="go"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
     </div>
   </section>
   <div class="layout">
@@ -801,7 +800,7 @@ function runPractice(set,cfg){
     function nx(title,note,fn,href){var b=el(href?"a":"button",null,'<b>'+title+'</b><small>'+note+'</small>'+IC.go);if(href)b.href=href;else b.onclick=fn;nextBox.appendChild(b);}
     if(bad)nx("Go through my mistakes",bad+" question"+(bad>1?"s":"")+" to look at again",function(){show.only=true;show.k=first();one();rv.scrollIntoView({behavior:"smooth",block:"start"});});
     if(weak)nx("Practise "+weak+" again",esc(SUB[weak].title)+" was your weakest part",function(){PR.mode="topics";PR.subs={};PR.subs[weak]=1;startPractice();scrollTo(0,0);});
-    var LESSON={"1":"topic-1-motion-forces-energy.html","2":"topic-2-thermal-physics.html"};
+    var LESSON={"1":"lessons.html","2":"lessons.html","3":"lessons.html","4":"lessons.html"};   /* one page for every topic since 2026-12-11 */
     if(weak&&LESSON[SUB[weak].topic])nx("Learn it again","Open the lesson for topic "+SUB[weak].topic,null,LESSON[SUB[weak].topic]);
     nx("New practice set","Choose topics and start again",function(){startPractice();scrollTo(0,0);});
     /* the questions, one at a time */
