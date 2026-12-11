@@ -465,7 +465,7 @@ button.pin{position:absolute;z-index:2;transform:translate(-50%,-28px);display:f
 @keyframes pinPulse{0%{transform:scale(.86);opacity:1}100%{transform:scale(1.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pin.next .pin-ring::before{animation:none;opacity:.8}}
 .wcar{position:absolute;z-index:4;width:64px;height:46px;transform:translate(-50%,-82%);pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
-.wcar svg,.wcar>span{display:block;width:100%;height:100%;transform-origin:50% 80%;transition:transform .12s linear}
+.wcar svg,.wcar>span{display:block;width:100%;height:100%;transform-origin:50% 80%;transition:transform .7s ease-in-out,rotate .12s linear}
 .wcar.kart{width:74px;height:60px;transform:translate(-50%,-86%)}
 .wcar img{display:block;width:100%;height:100%;object-fit:contain}
 .wcar.go img{animation:carBob .2s ease-in-out infinite alternate}
@@ -477,7 +477,7 @@ button.pin{position:absolute;z-index:2;transform:translate(-50%,-28px);display:f
 .wmap::after{content:"";position:absolute;inset:0;z-index:6;background:#fbf7ec;opacity:0;pointer-events:none}
 .wmap.zoom::after{animation:mapFade .82s ease-in forwards}
 @keyframes mapFade{0%,55%{opacity:0}100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.wmap-in{transition:none}.wcar.go svg .wh,.wcar.go img{animation:none}}
+@media (prefers-reduced-motion:reduce){.wmap-in{transition:none}.wcar svg,.wcar>span{transition:none}.wcar.go svg .wh,.wcar.go img{animation:none}}
 .wm-panel{margin:14px 0 4px;border:1px solid var(--line);border-radius:20px;padding:16px 18px 12px;background:#fff;box-shadow:0 3px 0 var(--edge)}
 .wm-h{display:flex;gap:14px;align-items:flex-start}
 .wm-no{flex:none;display:grid;place-items:center;min-width:56px;height:40px;padding:0 10px;border-radius:999px;background:var(--oc);color:#fff;font-weight:800;font-size:15px}
@@ -1588,7 +1588,8 @@ function topic(T) {
       if (was && complete(was) && ahead && !still) setTimeout(function () { if (car.isConnected && !busy) travel(nx, false); }, 650);
       else if (was && complete(was) && ahead) park(nx.id);
     }
-    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0; faceL = left; var a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); car.firstChild.style.transform = (left ? "scaleX(-1) " : "") + "rotate(" + a.toFixed(1) + "deg)"; } }
+    function place(x, y, dx, dy) { car.style.left = x + "%"; car.style.top = y + "%"; if (dx != null && Math.abs(dx) + Math.abs(dy) > 1e-6) { var left = dx < 0; faceL = left; var a = Math.atan2(dy, left ? -dx : dx) * 180 / Math.PI; a = Math.max(-24, Math.min(24, a)); var el = car.firstChild; el.style.transform = "perspective(420px) rotateY(" + (left ? 180 : 0) + "deg)"; el.style.rotate = (left ? -a : a).toFixed(1) + "deg"; } }
+    /* turning round is a slow 3D spin (his request 2026-12-11: slower than the old 0.12 s flip), the tilt on slopes stays quick: see .wcar in learn.css */
     function park(id, keep) { carAt = id; LS.set(CK, id); var q = spot(id); if (q) place(q[0], q[1], (keep && faceL != null ? faceL : spotSide(id) > 0) ? -1 : 1, 0); }   /* keep: stay facing the way it drove in */
     /* where the car parks: right beside the number circle, on the side its road comes from, its wheels just touching the ring.
        Worked out from the real sizes on screen, so it fits on a phone and on a big screen. Before the map is on screen: the road stop. */
