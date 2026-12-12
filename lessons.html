@@ -17286,6 +17286,7 @@ IGCSE.lessons["8.04"] = function (H) {
    Order: what resistance is, Ohm's law V = IR, what affects resistance, comparing wires (Supplement), I–V graphs and the experiment,
    filament lamp and diode, LDR and thermistor.
    Activity: iv (the I–V experiment: set the variable resistor, read the meters, record points for a resistor, a filament lamp and a diode).
+   Activity: pour (les805b.js, the teacher's water model 2026-12-12: tilt a bottle = p.d., stream = current, roughness inside = resistance), right after the first page.
    Also sets IGCSE.circ: small circuit-symbol helpers for the 240 x 150 pictures, used again by les806.js. */
 (function () {
 "use strict";
@@ -17501,6 +17502,7 @@ IGCSE.lessons["8.05"] = function (H) {
   var b = PICS["8.05"]; b.flow = [
     { part: "Resistance", name: "Resistance", c: [0], say: "Some parts of a circuit let current through easily. Others hold it back. Resistance measures how much.", ask: [
       { q: "The p.d. across a component stays the same, but its resistance doubles. What happens to the current?", o: ["It halves", ["It doubles", "More resistance holds the current back more."], ["It stays the same", "With a fixed p.d., the current depends on the resistance."]], why: "$I = \\dfrac{V}{R}$: double <i>R</i> and <i>I</i> halves." }] },
+    { part: "Resistance", sim: SIM.pour },   /* the teacher's water-bottle model (les805b.js, 2026-12-12) */
     { part: "Resistance", name: "Ohm's law", c: [1], ask: [
       { q: "Which equation gives the current through a resistor?", o: ["I = V ÷ R", ["I = V × R", "That would make the current larger for a larger resistance."], ["I = R ÷ V", "Upside down: the current is larger for a larger p.d."]], why: "From $V = IR$, divide both sides by <i>R</i>: $I = \\dfrac{V}{R}$." }] },
     { part: "Resistance", name: "Example", c: [2] },
@@ -17531,7 +17533,7 @@ IGCSE.lessons["8.05"] = function (H) {
       { q: "Light shines brightly on an LDR. Its resistance is…", o: ["low", ["high", "High resistance is in the dark."], ["zero", "It falls, but never to zero."]], why: "The brighter the light, the lower the resistance of an LDR." }] }];
   return { id: "8.05", no: "8.05", title: "Resistance and Ohm's law", bank: ["4.2", "4.3"], take: function (q, sub) { var t = q.text || ""; return (sub === "4.2" || sub === "4.3") && RQ.test(t) && !NOTQ.test(t); }, spreads: ["8.5", "8.6", "8.7"],
     book: b, ideas: [], eqs: [{ f: "<i>R</i> = <i>V</i> ÷ <i>I</i>", n: "Resistance, in ohms" }, { f: "<i>V</i> = <i>I</i><i>R</i>", n: "Ohm's law" }, { f: "<i>R</i> ∝ " + H.fr("<i>l</i>", "<i>A</i>"), n: "Resistance of a wire", s: true }],
-    sims: [SIM.iv],
+    sims: [SIM.pour, SIM.iv],
     quick: [
       function () { var R = H.pick([2, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40]), I = H.pick([0.2, 0.5, 1, 1.5, 2, 2.5, 3, 4]); return { q: "A resistor of " + R + " Ω carries a current of " + I + " A. Calculate the p.d. across it.", unit: "V", a: I * R, sol: H.f("<i>V</i> = <i>I</i><i>R</i> = " + I + " × " + R + " = <b>" + H.sig(I * R, 3) + " V</b>") }; },
       function () { var R = H.pick([2, 4, 5, 6, 8, 10, 12, 20, 24, 30]), V = H.pick([3, 6, 9, 12, 18, 24, 230]); return { q: "A p.d. of " + V + " V is applied across a " + R + " Ω resistor. Calculate the current.", unit: "A", a: V / R, sol: H.f("<i>I</i> = " + H.fr("<i>V</i>", "<i>R</i>") + " = " + H.fr(V, R) + " = <b>" + H.sig(V / R, 3) + " A</b>") }; },
@@ -17546,6 +17548,181 @@ IGCSE.lessons["8.05"] = function (H) {
         { q: "Which component lets current flow in one direction only?", o: ["Diode", "Thermistor", "LDR", "Filament lamp"], s: "A diode has a very high resistance in the reverse direction." },
         { q: "An I–V graph is a straight line through the origin. The component is…", o: ["a resistor at constant temperature", "a filament lamp", "a diode"], s: "Current proportional to p.d. means constant resistance." }])] };
 };
+})();
+
+</script>
+<script>
+/* Lesson 8.05, extra activity (2026-12-12, the teacher's own analogy): a water bottle that is tilted to pour.
+   tilt of the bottle (how high the water stands above the mouth) = p.d. V, the stream = current I, the roughness inside the bottle = resistance R.
+   Three bottles: smooth glass (2 Ω), ribbed plastic (4 Ω), rough clay (8 Ω). I = V ÷ R is plotted on a small I–V graph beside a matching circuit.
+   The water level is real: the bottle holds a fixed amount (a tap tops it up), the surface stays level as it tilts, and the 13 tilt steps are
+   the angles where the surface stands 0, 1, 2 … 12 equal steps above the lip, so the "push" really is proportional to V.
+   les805.js puts SIM.pour into the flow of 8.05 (this file loads after it, before the topic files run the lesson). */
+(function () {
+"use strict";
+var U = IGCSE.ui, S = U.S, SIM = IGCSE.sims = IGCSE.sims || {}, A = IGCSE.art;
+var INK = "#1b2333", CV = "#2457d6", CI = "#d5261c", CR = "#b45309";
+var BOT = [{ n: "smooth glass", R: 2, col: "#0ea5e9", wall: "smooth" }, { n: "ribbed plastic", R: 4, col: "#7c3aed", wall: "ribbed" }, { n: "rough clay", R: 8, col: "#b45309", wall: "rough" }];
+/* the inside of the bottle, mouth at u = 0, base at u = 170; half-width r(u) */
+var PROF = [[0, 10], [40, 10], [52, 13], [64, 22], [76, 31], [88, 34], [158, 34], [166, 31], [170, 24]], LEN = 170, MX = 262, MY = 178, RL = 10;
+var LOC = PROF.map(function (p) { return [p[0], -p[1]]; }).concat(PROF.slice().reverse().map(function (p) { return [p[0], p[1]]; }));
+function world(a) { var c = Math.cos(a), s = Math.sin(a); return LOC.map(function (p) { return [MX - p[0] * c - p[1] * s, MY - p[0] * s + p[1] * c]; }); }
+function clip(P, ys) { var o = [], n = P.length, i, a, b, ia, ib, t; for (i = 0; i < n; i++) { a = P[i]; b = P[(i + 1) % n]; ia = a[1] >= ys; ib = b[1] >= ys; if (ia) o.push(a); if (ia !== ib) { t = (ys - a[1]) / (b[1] - a[1]); o.push([a[0] + t * (b[0] - a[0]), ys]); } } return o; }
+function area(P) { var s = 0, n = P.length, i; for (i = 0; i < n; i++) s += P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1]; return Math.abs(s) / 2; }
+var FULL = area(world(0)), A0 = 0.62 * FULL;
+function level(P) { var lo = 1e9, hi = -1e9, i, m; P.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }); for (i = 0; i < 22; i++) { m = (lo + hi) / 2; if (area(clip(P, m)) > A0) lo = m; else hi = m; } return (lo + hi) / 2; }
+function head(a) { return MY + RL * Math.cos(a) - level(world(a)); }   /* how far the surface stands above the lowest point of the mouth */
+var AMAX = 60 * Math.PI / 180, HMAX = head(AMAX), AL = [];
+(function () { for (var k = 0; k <= 12; k++) { var lo = -1.2, hi = AMAX, i, m; for (i = 0; i < 30; i++) { m = (lo + hi) / 2; if (head(m) < k / 12 * HMAX) lo = m; else hi = m; } AL.push((lo + hi) / 2); } AL[0] -= 0.06; })();
+function deg(k) { return Math.round((AL[k] - AL[0]) * 180 / Math.PI); }
+function rnd(i) { var x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }
+
+SIM.pour = { id: "pour", title: "Pour it: a water model of a circuit", vb: [720, 420], wide: true, spread: "the teacher's model", short: "Tilt a bottle to pour. The tilt is like the p.d., the stream like the current, the roughness like the resistance.",
+  intro: "This is a model. Tilt the bottle (drag it, or use the slider): the more it tilts, the harder the water is pushed out, like a bigger p.d. The stream is like the current. Each bottle is rough inside by a different amount, and that holds the water back, like resistance.",
+  challenges: [
+    { t: "Smooth glass bottle: tilt it a little, then more and more, right up to 12 V. What happens to the stream?", ok: function (s) { return s.seen[0].n >= 4 && s.seen[0].top; } },
+    { t: "Keep the tilt the same and try all three bottles. Which one gives the thinnest stream?", ok: function (s) { return s.same; } },
+    { t: "Get a stream of exactly 3.0 A from two different bottles.", ok: function (s) { return s.three >= 2; } },
+    { t: "Rough clay bottle: find the tilt that gives a stream of 1.0 A. Then work out $R = \\dfrac{V}{I}$.", ok: function (s) { return s.clay1; } }],
+  mount: function (c) {
+    var svg = c.svg, stage = svg.parentNode, nar = false;
+    var st = { b: 0, V: 0, seen: [{ n: 0, top: false, v: {} }, { n: 0, v: {} }, { n: 0, v: {} }], atV: {}, same: false, hit3: {}, three: 0, clay1: false };
+    var a = AL[0], t = 0, Inow = 0, Vnow = 0, splashT = 0;
+    A.defs(svg, A.grad("pWall", [[0, "#f6f1e7"], [1, "#e9e1d0"]]) + A.grad("pBench", [[0, "#c79a63"], [1, "#a97b45"]]) + A.grad("pWat", [[0, "#9fd3f7", 0.92], [1, "#3f93d6", 0.95]]) +
+      A.grad("pClay", [[0, "#c9783f"], [0.5, "#b5653a"], [1, "#8f4a26"]]) + A.grad("pSteel", [[0, "#f3f5f8"], [0.5, "#b9c1cc"], [1, "#7d8794"]]) + '<clipPath id="pLens"><circle cx="384" cy="62" r="42"/></clipPath>');
+    var gScene = S("g", {}, svg), gSide = S("g", {}, svg);
+    /* ---------- the scene: wall, bench, tank, bottle ---------- */
+    S("rect", { x: 0, y: 0, width: 440, height: 420, fill: "url(#pWall)" }, gScene); S("rect", { x: 440, y: 0, width: 280, height: 1200, fill: "#fbfaf5" }, gSide); S("line", { x1: 440, y1: 0, x2: 440, y2: 420, stroke: "#e3dccb" }, gSide);
+    for (var j = 0; j < 5; j++) S("line", { x1: 0, y1: 70 + j * 70, x2: 440, y2: 70 + j * 70, stroke: "#fff", opacity: 0.55 }, gScene);
+    S("rect", { x: 0, y: 396, width: 440, height: 24, fill: "url(#pBench)" }, gScene); S("rect", { x: 0, y: 396, width: 440, height: 3, fill: "#e2bd8a" }, gScene);
+    /* tap and the tube that keeps the bottle topped up */
+    S("rect", { x: 14, y: 0, width: 16, height: 26, rx: 3, fill: "url(#pSteel)", stroke: "#6b7480", "stroke-width": 0.8 }, gScene); S("rect", { x: 6, y: 22, width: 32, height: 8, rx: 3, fill: "url(#pSteel)", stroke: "#6b7480", "stroke-width": 0.8 }, gScene);
+    var tube = S("path", { fill: "none", stroke: "#8ec3e8", "stroke-width": 7, "stroke-linecap": "round", opacity: 0.85 }, gScene), tube2 = S("path", { fill: "none", stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round", opacity: 0.7 }, gScene);
+    S("text", { x: 44, y: 16, style: "font-size:11px;font-weight:650;fill:#6b7280", text: "a tap keeps it topped up" }, gScene);
+    /* wall bracket behind the mouth */
+    S("circle", { cx: MX, cy: MY, r: 17, fill: "url(#pSteel)", stroke: "#6b7480", "stroke-width": 1 }, gScene); [[-10, -10], [10, -10], [-10, 10], [10, 10]].forEach(function (q) { S("circle", { cx: MX + q[0], cy: MY + q[1], r: 1.8, fill: "#59616d" }, gScene); });
+    /* the tank the water falls into */
+    var TK = { x: 236, y: 304, w: 192, h: 88 }, gl = A.glass(gScene, TK), wat = A.water(gScene, { x: TK.x + 2, w: TK.w - 4, top: 344, bottom: TK.y + TK.h - 2, rim: TK.y, floor: 396 });
+    var gB0 = S("g", {}, gScene), wPoly = S("path", { fill: "url(#pWat)" }, gScene), wLine = S("path", { fill: "none", stroke: "#fff", "stroke-width": 1.6, opacity: 0.85, "stroke-linecap": "round" }, gScene), gB1 = S("g", { style: "cursor:grab;touch-action:none" }, gScene);
+    var stream = S("path", { fill: "url(#pWat)" }, gScene), streak = S("path", { fill: "none", stroke: "#fff", "stroke-width": 1.4, "stroke-linecap": "round", opacity: 0.75 }, gScene);
+    wat.over(gScene); gl.front(gScene);
+    /* how high the water stands above the mouth: the push */
+    var gHead = S("g", {}, gScene), hDash = S("line", { stroke: CV, "stroke-width": 1.2, "stroke-dasharray": "4 3" }, gHead), hDash2 = S("line", { stroke: CV, "stroke-width": 1.2, "stroke-dasharray": "4 3" }, gHead), hArr = S("path", { fill: "none", stroke: CV, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, gHead),
+      hTxt = S("text", { style: "font-size:12px;font-weight:800;fill:" + CV, text: "push" }, gHead), hTxt2 = S("text", { style: "font-size:10.5px;font-weight:650;fill:" + CV, text: "like the p.d." }, gHead);
+    var sTxt = S("text", { style: "font-size:12px;font-weight:800;fill:" + CI, text: "stream" }, gScene), sTxt2 = S("text", { style: "font-size:10.5px;font-weight:650;fill:" + CI, text: "like the current" }, gScene);
+    /* the lens: inside the neck */
+    S("line", { x1: MX + 12, y1: MY - 12, x2: 352, y2: 92, stroke: "#8a93a1", "stroke-width": 1.2, "stroke-dasharray": "3 3" }, gScene);
+    S("circle", { cx: 384, cy: 62, r: 45, fill: "#fff", stroke: "#4b5563", "stroke-width": 3 }, gScene); var gLens = S("g", { "clip-path": "url(#pLens)" }, gScene), lWat = S("rect", { x: 340, y: 44, width: 90, height: 36, fill: "url(#pWat)" }, gLens), gWall = S("g", {}, gLens), gDrop = S("g", {}, gLens), drops = [];
+    for (j = 0; j < 9; j++) drops.push({ x: 340 + rnd(j) * 90, y: 50 + (j % 3) * 12, el: S("ellipse", { rx: 3.4, ry: 1.5, fill: "#fff", opacity: 0.8 }, gDrop) });
+    S("circle", { cx: 384, cy: 62, r: 45, fill: "none", stroke: "#4b5563", "stroke-width": 3 }, gScene); S("path", { d: "M356,36a38,38 0 0 1 30,-14", fill: "none", stroke: "#fff", "stroke-width": 3, opacity: 0.8, "stroke-linecap": "round" }, gScene);
+    var lTxt = S("text", { x: 384, y: 122, "text-anchor": "middle", style: "font-size:12px;font-weight:800;fill:" + CR }, gScene), lTxt2 = S("text", { x: 384, y: 136, "text-anchor": "middle", style: "font-size:10.5px;font-weight:650;fill:" + CR, text: "like the resistance" }, gScene);
+    var nameTxt = S("text", { x: 14, y: 371, style: "font-size:13px;font-weight:800;fill:" + INK }, gScene), tiltTxt = S("text", { x: 14, y: 354, style: "font-size:12px;font-weight:700;fill:#5b6472" }, gScene), cutTxt = S("text", { x: 14, y: 387, style: "font-size:11px;font-weight:650;fill:#8f4a26", text: "cut open to show the inside" }, gScene);
+
+    function outline() { var d = "M" + PROF.map(function (p) { return p[0] + "," + p[1]; }).join("L") + "L" + PROF.slice().reverse().map(function (p) { return p[0] + "," + (-p[1]); }).join("L"); return d; }
+    function bottle() { gB0.innerHTML = ""; gB1.innerHTML = ""; gWall.innerHTML = ""; var k = BOT[st.b].wall, d = outline(), i, u, sg;
+      if (k === "rough") {
+        S("path", { d: d + "Z", fill: "#f3e3d3", opacity: 0.9 }, gB0);
+        S("path", { d: d, fill: "none", stroke: "url(#pClay)", "stroke-width": 9, "stroke-linejoin": "round", "stroke-linecap": "butt" }, gB1);
+        for (i = 0; i < 46; i++) { u = 3 + i * 3.6; var r = u < 40 ? 10 : u < 52 ? 10 + (u - 40) * 0.25 : u < 88 ? 13 + (u - 52) * 0.6 : 34; r = Math.min(r, 34) - 3; var hgt = 2.5 + rnd(i) * 4.5;
+          [1, -1].forEach(function (sg) { S("path", { d: "M" + (u - 2.2) + "," + sg * (r + 1) + "L" + (u + rnd(i + 9) * 1.5) + "," + sg * (r - hgt) + "L" + (u + 2.4) + "," + sg * (r + 1) + "Z", fill: "#8f4a26" }, gB1); }); }
+        S("rect", { x: -3, y: -16, width: 9, height: 7, rx: 2, fill: "url(#pClay)" }, gB1); S("rect", { x: -3, y: 9, width: 9, height: 7, rx: 2, fill: "url(#pClay)" }, gB1);
+      } else {
+        S("path", { d: d + "Z", fill: k === "ribbed" ? "#e8f1fb" : "#e6f4fb", opacity: 0.55 }, gB0);
+        S("path", { d: d, fill: "url(#aGlass)", "fill-opacity": 0.3, stroke: k === "ribbed" ? "#6d9bc4" : "#5f93ad", "stroke-width": k === "ribbed" ? 2.2 : 2, "stroke-linejoin": "round" }, gB1);
+        if (k === "ribbed") { for (u = 84; u <= 158; u += 10.5) { S("line", { x1: u, y1: -34, x2: u, y2: 34, stroke: "#5f8fbc", "stroke-width": 1.8, opacity: 0.6 }, gB1); S("line", { x1: u + 2.5, y1: -33, x2: u + 2.5, y2: 33, stroke: "#fff", "stroke-width": 1.2, opacity: 0.7 }, gB1);
+            [1, -1].forEach(function (sg) { S("path", { d: "M" + (u - 4) + "," + sg * 34 + "q4," + sg * 4 + " 8,0", fill: "none", stroke: "#6d9bc4", "stroke-width": 2 }, gB1); S("path", { d: "M" + (u - 4) + "," + sg * 33 + "q4," + (-sg * 5) + " 8,0", fill: "#6d9bc4", opacity: 0.55 }, gB1); }); }
+          for (u = 9; u <= 37; u += 7) { S("line", { x1: u, y1: -12, x2: u, y2: 12, stroke: "#5f8fbc", "stroke-width": 2.4, opacity: 0.75 }, gB1); [1, -1].forEach(function (sg) { S("path", { d: "M" + (u - 3) + "," + sg * 10 + "q3," + (-sg * 4) + " 6,0", fill: "#6d9bc4", opacity: 0.7 }, gB1); }); } }
+        S("rect", { x: -2, y: -13.5, width: 7, height: 5, rx: 2, fill: k === "ribbed" ? "#8db4d6" : "#9cc4d8" }, gB1); S("rect", { x: -2, y: 8.5, width: 7, height: 5, rx: 2, fill: k === "ribbed" ? "#8db4d6" : "#9cc4d8" }, gB1);
+        S("path", { d: "M92,26H150", stroke: "#fff", "stroke-width": 4.5, "stroke-linecap": "round", opacity: 0.6 }, gB1); S("path", { d: "M100,19H128", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round", opacity: 0.4 }, gB1); S("path", { d: "M10,6H36", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round", opacity: 0.55 }, gB1);
+      }
+      S("path", { d: d + "Z", fill: "#000", opacity: 0 }, gB1);   /* the whole bottle takes the drag */
+      /* the walls in the lens */
+      var wc = k === "rough" ? "#b5653a" : k === "ribbed" ? "#c3d3e4" : "#cfe3ee", top = "M338,18H432V44", bot = "M338,106H432V80", x;
+      if (k === "smooth") { top += "H338Z"; bot += "H338Z"; }
+      else { for (x = 432; x >= 338; x -= (k === "ribbed" ? 11 : 6)) { var dd = k === "ribbed" ? 5 : 2 + rnd(x) * 7; top += "L" + (x - (k === "ribbed" ? 5.5 : 3)) + "," + (44 + dd) + "L" + (x - (k === "ribbed" ? 11 : 6)) + ",44"; bot += "L" + (x - (k === "ribbed" ? 5.5 : 3)) + "," + (80 - (k === "ribbed" ? 5 : 2 + rnd(x + 5) * 7)) + "L" + (x - (k === "ribbed" ? 11 : 6)) + ",80"; } top += "Z"; bot += "Z"; }
+      S("path", { d: top, fill: wc, stroke: k === "rough" ? "#8f4a26" : "#6d9bc4", "stroke-width": 1.6, "stroke-linejoin": "round" }, gWall); S("path", { d: bot, fill: wc, stroke: k === "rough" ? "#8f4a26" : "#6d9bc4", "stroke-width": 1.6, "stroke-linejoin": "round" }, gWall);
+      if (k !== "rough") { S("rect", { x: 338, y: 18, width: 94, height: 8, fill: "#fff", opacity: 0.35 }, gWall); }
+      U.set(lTxt, { text: k === "smooth" ? "smooth inside" : k === "ribbed" ? "ribbed inside" : "rough inside" }); U.set(nameTxt, { text: BOT[st.b].n + " bottle" }); cutTxt.setAttribute("display", k === "rough" ? "" : "none");
+    }
+    /* ---------- the side: circuit, what stands for what, the graph ---------- */
+    var OX = 450; function T(x, y, s, sty, an) { return S("text", { x: OX + x, y: y, "text-anchor": an || "start", style: sty, text: s }, gSide); }
+    T(10, 22, "The same idea in a circuit", "font-size:14px;font-weight:800;fill:" + INK);
+    var LP = [[OX + 30, 52], [OX + 240, 52], [OX + 240, 126], [OX + 30, 126]];
+    S("polygon", { points: LP.map(function (p) { return p.join(","); }).join(" "), fill: "none", stroke: INK, "stroke-width": 2.4, "stroke-linejoin": "round" }, gSide);
+    var gEl = S("g", {}, gSide), els = []; for (j = 0; j < 14; j++) els.push(S("circle", { r: 2.6, fill: "#f2b705", stroke: "#8a6a00", "stroke-width": 0.6 }, gEl));
+    var resBox = S("rect", { x: OX + 100, y: 42, width: 70, height: 20, fill: "#fff", stroke: INK, "stroke-width": 2.4 }, gSide), rTxt = T(135, 36, "", "font-size:12.5px;font-weight:800;fill:" + CR, "middle");
+    S("rect", { x: OX + 124, y: 112, width: 22, height: 28, fill: "#fbfaf5" }, gSide); S("line", { x1: OX + 141, y1: 108, x2: OX + 141, y2: 144, stroke: INK, "stroke-width": 2.4 }, gSide); S("line", { x1: OX + 129, y1: 117, x2: OX + 129, y2: 135, stroke: INK, "stroke-width": 5.5 }, gSide);   /* + on the right: the dots (electrons) leave the − plate */
+    var vTxt = T(135, 160, "", "font-size:12.5px;font-weight:800;fill:" + CV, "middle");
+    S("circle", { cx: OX + 240, cy: 89, r: 14, fill: "#fff", stroke: INK, "stroke-width": 2.4 }, gSide); T(240, 94.5, "A", "font-size:15px;font-weight:800;fill:" + INK, "middle"); var iTxt = T(220, 93, "", "font-size:12.5px;font-weight:800;fill:" + CI, "end");
+    [["tilt, the push", "p.d. V", CV], ["stream of water", "current I", CI], ["rough inside", "resistance R", CR]].forEach(function (q, i) { var y = 186 + i * 19; S("circle", { cx: OX + 16, cy: y - 4, r: 4.5, fill: q[2] }, gSide);
+      T(28, y, q[0], "font-size:12px;font-weight:650;fill:#475467"); T(142, y, "→", "font-size:12px;font-weight:800;fill:#98a2b3", "middle"); T(156, y, q[1], "font-size:12.5px;font-weight:800;fill:" + q[2]); });
+    var GX = OX + 46, GY = 392, GW = 200, GH = 128; S("rect", { x: OX + 8, y: 238, width: 254, height: 176, rx: 10, fill: "#fff", stroke: "#e3dccb" }, gSide);
+    for (j = 1; j <= 6; j++) { S("line", { x1: GX, y1: GY - j * GH / 6, x2: GX + GW, y2: GY - j * GH / 6, stroke: "#eef1f5" }, gSide); S("line", { x1: GX + j * GW / 6, y1: GY, x2: GX + j * GW / 6, y2: GY - GH, stroke: "#eef1f5" }, gSide); }
+    S("path", { d: "M" + GX + "," + (GY - GH - 6) + "V" + GY + "H" + (GX + GW + 6), fill: "none", stroke: INK, "stroke-width": 1.6 }, gSide);
+    [0, 6, 12].forEach(function (v) { T(46 + v / 12 * GW, GY + 13, v + "", "font-size:10.5px;fill:#5b6472", "middle"); }); [2, 4, 6].forEach(function (v) { T(40, GY - v / 6 * GH + 4, v + "", "font-size:10.5px;fill:#5b6472", "end"); });
+    T(46 + 0.75 * GW, GY + 13, "V / V", "font-size:10.5px;font-weight:800;fill:" + CV, "middle"); T(16, 254, "I / A", "font-size:10.5px;font-weight:800;fill:" + CI);
+    T(254, 254, "stream against tilt", "font-size:10.5px;font-weight:650;fill:#98a2b3", "end");
+    var gPts = S("g", {}, gSide), gNow = S("circle", { r: 6.5, fill: "none", stroke: INK, "stroke-width": 2 }, gSide);
+    function graph() { gPts.innerHTML = ""; BOT.forEach(function (b, k) { var vs = Object.keys(st.seen[k].v).map(Number);
+        if (vs.length >= 3) { var ve = Math.min(12, 6 * b.R); S("line", { x1: GX, y1: GY, x2: GX + ve / 12 * GW, y2: GY - ve / b.R / 6 * GH, stroke: b.col, "stroke-width": 1.8, opacity: 0.5 }, gPts);
+          S("text", { x: GX + ve / 12 * GW - (k ? 4 : 30), y: GY - ve / b.R / 6 * GH - 5 + (k ? 0 : 16), "text-anchor": "end", style: "font-size:10px;font-weight:800;fill:" + b.col, text: b.R + " Ω" }, gPts); }
+        vs.forEach(function (v) { S("circle", { cx: GX + v / 12 * GW, cy: GY - v / b.R / 6 * GH, r: 3.6, fill: b.col, stroke: "#fff", "stroke-width": 1 }, gPts); }); });
+      var b = BOT[st.b]; U.set(gNow, { cx: GX + st.V / 12 * GW, cy: GY - st.V / b.R / 6 * GH, stroke: b.col }); }
+    /* on a phone the circuit and the graph go under the bottle, drawn bigger */
+    function lay() { var n = stage.clientWidth > 0 && stage.clientWidth < 620; if (n !== nar || !lay.done) { nar = n; lay.done = true; svg.setAttribute("viewBox", n ? "0 0 440 1086" : "0 0 720 420"); if (n) gSide.setAttribute("transform", "translate(-716,424) scale(1.6)"); else gSide.removeAttribute("transform"); } }
+    lay(); if (window.ResizeObserver) new ResizeObserver(lay).observe(stage);
+
+    function fmt(x) { return (Math.round(x * 100) / 100).toFixed(x % 1 ? (x * 10 % 1 ? 2 : 1) : 1); }
+    function note() { var s = st.seen[st.b], b = BOT[st.b], I = st.V / b.R; if (st.V > 0 && !s.v[st.V]) { s.v[st.V] = 1; s.n++; } if (st.b === 0 && st.V === 12) s.top = true;
+      if (st.V > 0) { var q = st.atV[st.V] = st.atV[st.V] || {}; q[st.b] = 1; if (q[0] && q[1] && q[2]) st.same = true; }
+      if (Math.abs(I - 3) < 1e-9 && !st.hit3[st.b]) { st.hit3[st.b] = 1; st.three++; } if (st.b === 2 && Math.abs(I - 1) < 1e-9) st.clay1 = true; }
+    function out() { var b = BOT[st.b], I = st.V / b.R, h;
+      U.set(rTxt, { text: "R = " + b.R + " Ω" }); resBox.setAttribute("fill", st.b === 2 ? "#f0d2bd" : st.b === 1 ? "#e6dcfb" : "#dff2fd"); U.set(vTxt, { text: "V = " + st.V + " V" }); U.set(iTxt, { text: "I = " + fmt(I) + " A" });
+      U.set(tiltTxt, { text: st.V ? "tilted " + deg(st.V) + "°" : "not pouring" });
+      h = st.V === 0 ? "The water is level with the mouth, so nothing pushes it out: <b>no p.d., no current</b>. Tilt the bottle." :
+        "<b>" + b.n.charAt(0).toUpperCase() + b.n.slice(1) + " bottle</b> tilted " + deg(st.V) + "°. In the circuit: " + (b.R === 8 ? "an" : "a") + " <b>" + b.R + " Ω</b> resistor with <b>" + st.V + " V</b> across it, so $I = \\dfrac{V}{R} = \\dfrac{" + st.V + "}{" + b.R + "} = " + fmt(I) + "$ A.";
+      if (st.same) h += " With the same tilt, the rougher the bottle, the thinner the stream: <b>more resistance, less current</b>.";
+      else if (st.seen[0].top && st.b === 0) h += " Twice the tilt gave twice the stream: the current is <b>proportional</b> to the p.d.";
+      if (st.clay1 && st.b === 2 && st.V === 8) h += " Here $R = \\dfrac{V}{I} = \\dfrac{8}{1} = 8$ Ω.";
+      c.out.innerHTML = h; if (window.katex) c.out.innerHTML = c.out.innerHTML.replace(/\$([^$]+)\$/g, function (m, x) { return katex.renderToString(x, { throwOnError: false }); });
+      graph(); }
+    function setV(v, quiet) { v = Math.max(0, Math.min(12, Math.round(v))); if (v === st.V && !quiet) return; st.V = v; sl.set(v); note(); out(); c.changed(); }
+    U.choice(c.panel, { label: "Bottle (how rough it is inside)", value: 0, options: BOT.map(function (b, k) { return { v: k, label: b.n }; }) }, function (v) { st.b = +v; bottle(); note(); out(); c.changed(); });
+    var sl = U.slider(c.panel, { label: "Tilt the bottle: p.d.", min: 0, max: 12, step: 1, value: 0, unit: "V" }, function (v) { setV(v); });
+    /* drag the bottle itself */
+    var drag = false; function at(e) { var m = svg.getScreenCTM(), x = (e.clientX - m.e) / m.a, y = (e.clientY - m.f) / m.d, ang = Math.atan2(MY - y, MX - x), best = 0, bd = 9, k; for (k = 0; k <= 12; k++) if (Math.abs(AL[k] - ang) < bd) { bd = Math.abs(AL[k] - ang); best = k; } setV(best); }
+    gB1.addEventListener("pointerdown", function (e) { drag = true; try { gB1.setPointerCapture(e.pointerId); } catch (x) {} gB1.style.cursor = "grabbing"; e.preventDefault(); });
+    ["touchstart", "touchmove"].forEach(function (n) { gB1.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });   /* a finger on the bottle tilts it; touch-action on an SVG group did not stop the page scrolling */
+    gB1.addEventListener("pointermove", function (e) { if (drag) at(e); }); ["pointerup", "pointercancel"].forEach(function (n) { gB1.addEventListener(n, function () { drag = false; gB1.style.cursor = "grab"; }); });
+
+    function frame(dt) { dt = Math.min(dt || 0.016, 0.05); t += dt; var aT = AL[st.V]; a += (aT - a) * Math.min(1, dt * 5); if (Math.abs(aT - a) < 1e-4) a = aT;
+      var P = world(a), ys = level(P), W = clip(P, ys), ca = Math.cos(a), sa = Math.sin(a), lipX = MX - RL * sa, lipY = MY + RL * ca, hd = lipY - ys, b = BOT[st.b];
+      Vnow = Math.max(0, hd) / HMAX * 12; Inow += (Vnow / b.R - Inow) * Math.min(1, dt * 7); if (Inow < 0.02 && Vnow === 0) Inow = 0;
+      var rot = "translate(" + MX + "," + MY + ") rotate(" + (a * 180 / Math.PI + 180).toFixed(2) + ")"; gB0.setAttribute("transform", rot); gB1.setAttribute("transform", rot);
+      wPoly.setAttribute("d", W.length ? "M" + W.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join("L") + "Z" : ""); var sx = W.filter(function (p) { return Math.abs(p[1] - ys) < 0.01; }).map(function (p) { return p[0]; }), x0 = Math.min.apply(null, sx), x1 = Math.max.apply(null, sx);
+      wLine.setAttribute("d", sx.length > 1 ? "M" + (x0 + 2).toFixed(1) + "," + ys.toFixed(1) + "H" + (x1 - 2).toFixed(1) : "");
+      var bx = MX - LEN * ca, by = MY - LEN * sa, td = "M" + bx.toFixed(1) + "," + by.toFixed(1) + "Q" + ((bx + 22) / 2 - 10).toFixed(1) + "," + (Math.max(by, 30) + 42).toFixed(1) + " 22,30"; tube.setAttribute("d", td); tube2.setAttribute("d", td);
+      /* the push */
+      if (hd > 5) { gHead.setAttribute("display", ""); var hx = MX + 46; U.set(hDash, { x1: x1 + 3, y1: ys, x2: hx + 8, y2: ys }); U.set(hDash2, { x1: lipX + 8, y1: lipY, x2: hx + 8, y2: lipY });
+        hArr.setAttribute("d", "M" + hx + "," + (ys + 2) + "V" + (lipY - 2) + "M" + (hx - 3.5) + "," + (ys + 6) + "L" + hx + "," + (ys + 1.5) + "L" + (hx + 3.5) + "," + (ys + 6) + "M" + (hx - 3.5) + "," + (lipY - 6) + "L" + hx + "," + (lipY - 1.5) + "L" + (hx + 3.5) + "," + (lipY - 6));
+        U.set(hTxt, { x: hx + 10, y: lipY - 17 }); U.set(hTxt2, { x: hx + 10, y: lipY - 4 }); } else gHead.setAttribute("display", "none");
+      /* the stream: a ribbon along the path of the falling water */
+      if (Inow > 0.03) { var u0 = 34 + 42 * Math.sqrt(Inow), vx = u0 * ca, vy = u0 * sa, g = 880, wy = wat.top(), tt = (-vy + Math.sqrt(vy * vy + 2 * g * (wy - lipY))) / g, w0 = 2.2 + 2.3 * Inow, L = [], R = [], M = [], n = 16, i, q, x, y, sp, nx, ny, hw;
+        for (i = 0; i <= n; i++) { q = tt * i / n; x = lipX + vx * q; y = lipY + vy * q + g * q * q / 2; sp = Math.hypot(vx, vy + g * q); nx = -(vy + g * q) / sp; ny = vx / sp; hw = w0 / 2 * Math.max(0.42, Math.sqrt(u0 / sp)) * (1 + 0.07 * Math.sin(t * 14 - i * 1.3)); L.push([x + nx * hw, y + ny * hw]); R.push([x - nx * hw, y - ny * hw]); M.push([x - nx * hw * 0.35, y - ny * hw * 0.35]); }
+        stream.setAttribute("d", "M" + L.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join("L") + "L" + R.reverse().map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join("L") + "Z");
+        streak.setAttribute("d", "M" + M.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join("L")); streak.setAttribute("stroke-dasharray", "9 13"); streak.setAttribute("stroke-dashoffset", (-t * (60 + 50 * Inow)).toFixed(1)); streak.setAttribute("stroke-width", Math.max(0.8, w0 * 0.22).toFixed(1));
+        var lx = lipX + vx * tt; wat.disturb(lx, 5 * Inow * dt * 60 * (0.6 + 0.4 * Math.sin(t * 23)), 8 + w0); splashT -= dt; if (splashT < 0) { splashT = 0.16 + 0.5 / (1 + Inow); wat.splash(lx, Math.min(0.42, 0.08 + Inow * 0.055), w0 + 6, Math.round(1 + Inow * 0.8)); if (Inow > 1) wat.bubble(lx + (Math.random() - 0.5) * 10, wy + 12 + Math.random() * 14, 1.4 + Math.random()); }
+        var mid = M[Math.round(n * 0.5)]; U.set(sTxt, { x: mid[0] + 14 + w0 / 2, y: mid[1] + 2, display: "" }); U.set(sTxt2, { x: mid[0] + 14 + w0 / 2, y: mid[1] + 15, display: "" });
+      } else { stream.setAttribute("d", ""); streak.setAttribute("d", ""); sTxt.setAttribute("display", "none"); sTxt2.setAttribute("display", "none"); }
+      wat.step(dt);
+      /* drops in the lens, electrons in the circuit */
+      var rough = st.b === 2 ? 1 : st.b === 1 ? 0.45 : 0; drops.forEach(function (d, i) { d.x += Inow * 26 * dt * (0.8 + 0.4 * rnd(i + 3)); if (d.x > 434) d.x -= 96; U.set(d.el, { cx: d.x.toFixed(1), cy: (d.y + rough * 5 * Math.sin(d.x * 0.35 + i * 2)).toFixed(1), opacity: Inow > 0.02 ? 0.85 : 0.35 }); });
+      st.ph = ((st.ph || 0) + Inow * 16 * dt) % 568; var per = 568; els.forEach(function (e, i) { var s = (st.ph + i * per / els.length) % per, x, y; if (s < 210) { x = LP[0][0] + s; y = 52; } else if (s < 284) { x = LP[1][0]; y = 52 + (s - 210); } else if (s < 494) { x = LP[2][0] - (s - 284); y = 126; } else { x = LP[3][0]; y = 126 - (s - 494); }
+        var hide = (y === 52 && x > OX + 98 && x < OX + 172) || (y === 126 && x > OX + 122 && x < OX + 148) || (x === LP[1][0] && Math.abs(y - 89) < 16); U.set(e, { cx: x.toFixed(1), cy: y.toFixed(1), opacity: hide ? 0 : 1 }); });
+    }
+    bottle(); out(); frame(0.016); c.loop(frame);
+    return { state: function () { st.api = { tilt: function (v) { setV(v); }, bottle: function (k) { st.b = k; bottle(); note(); out(); c.changed(); }, now: function () { return { a: a, I: Inow, V: Vnow, AL: AL, deg: deg(st.V) }; }, settle: function () { for (var i = 0; i < 90; i++) frame(0.033); } }; return st; } };
+  } };
 })();
 
 </script>
