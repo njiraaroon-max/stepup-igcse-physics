@@ -10,26 +10,24 @@
 *{box-sizing:border-box}html,body{margin:0}
 body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2a26;background:#faf8ef;min-height:100vh}
 .hero{position:relative;aspect-ratio:16/9;max-height:96vh;min-height:560px;background:#0d1a33 url(assets/cover/cover.jpg) center bottom/cover no-repeat;display:flex;align-items:flex-start;overflow:hidden}
-.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 52% 58% at 22% 30%,rgba(250,248,239,.92) 0%,rgba(250,248,239,.7) 45%,rgba(250,248,239,0) 100%),linear-gradient(0deg,rgba(250,248,239,1) 0%,rgba(250,248,239,0) 9%)}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 52% 58% at 22% 30%,rgba(250,248,239,.92) 0%,rgba(250,248,239,.7) 45%,rgba(250,248,239,0) 100%),linear-gradient(0deg,rgba(250,248,239,1) 0%,rgba(250,248,239,.55) 7%,rgba(250,248,239,0) 20%)}
 .wrap{position:relative;width:100%;max-width:1180px;margin:0 auto;padding:0 32px}
 .title{padding:clamp(34px,6vw,80px) 0 40px;max-width:520px;animation:up .9s ease both}
 .eye{font-size:13px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#b8641a}
 h1{font-size:clamp(46px,7.4vw,92px);line-height:.95;margin:10px 0 14px;letter-spacing:-.035em;color:#14213d}
 h1 span{display:block;font-size:.42em;letter-spacing:-.01em;color:#2b3b55;font-weight:700;margin-top:10px}
 .lead{margin:0;font-size:18px;color:#3d4c63;max-width:440px}
-.topics{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;max-width:520px}
-.topics li{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid rgba(20,33,61,.08);font-size:13px;font-weight:600;color:#25324a;box-shadow:0 2px 8px rgba(20,33,61,.06)}
-.topics b{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;display:grid;place-items:center}
-main{position:relative;max-width:1180px;margin:-34px auto 0;padding:0 32px 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px;animation:up .9s .15s ease both}
-.card{display:flex;align-items:center;gap:16px;padding:20px 22px;background:rgba(255,255,255,.96);border:1px solid #e6e1d0;border-radius:18px;color:inherit;text-decoration:none;box-shadow:0 12px 34px rgba(20,35,58,.12);transition:transform .15s,box-shadow .15s,border-color .15s;backdrop-filter:blur(6px)}
-.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 18px 40px rgba(20,35,58,.18);border-color:#12958a;outline:0}
-.card i{flex:none;width:50px;height:50px;border-radius:14px;background:#f2d255;color:#1d2a26;font-weight:800;font-size:22px;line-height:50px;font-style:normal;text-align:center;box-shadow:0 3px 0 #d9b535}
-.card.qb i{background:#12958a;color:#fff;box-shadow:0 3px 0 #0b6f66}
-.card:not(.qb) i{font-size:16px}
-.card span{flex:1;min-width:0}.card b{display:block;font-size:19px}.card small{display:block;color:#5b6b82;font-size:14px}
-.card em{flex:none;font-style:normal;font-weight:700;color:#0f8177;font-size:14px}
+.topics{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 6px;max-width:500px}
+.topics li{display:flex;align-items:center;gap:7px;padding:4px 11px 4px 4px;border-radius:999px;background:rgba(255,255,255,.34);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);border:1px solid rgba(255,255,255,.6);font-size:12.5px;font-weight:600;color:#26344d}
+.topics b{width:19px;height:19px;border-radius:50%;background:var(--c);color:#fff;font-size:11px;display:grid;place-items:center;opacity:.9}
+main{position:relative;max-width:1180px;margin:-92px auto 0;padding:0 32px 40px;display:grid;grid-template-columns:1fr 1fr;gap:14px;animation:up .9s .15s ease both}
+.card{display:flex;align-items:center;gap:16px;padding:18px 22px 18px 24px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.75);border-radius:16px;color:inherit;text-decoration:none;box-shadow:0 10px 30px rgba(20,35,58,.07);transition:background .2s,transform .2s,box-shadow .2s}
+.card:hover,.card:focus-visible{background:rgba(255,255,255,.78);transform:translateY(-2px);box-shadow:0 14px 34px rgba(20,35,58,.11);outline:0}
+.card span{flex:1;min-width:0}.card b{display:block;font-size:18px;font-weight:700;color:#14213d;letter-spacing:-.01em}.card small{display:block;color:#56657c;font-size:13.5px;margin-top:2px}
+.card em{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;color:#14213d;border:1px solid rgba(20,33,61,.14);transition:background .2s,color .2s,transform .2s}
+.card:hover em,.card:focus-visible em{background:#14213d;color:#fff;border-color:#14213d;transform:translateX(2px)}
 .card:not(.qb){order:-1}
-footer{grid-column:1/-1;margin-top:6px;font-size:13px;color:#7a8799}
+footer{grid-column:1/-1;margin-top:4px;font-size:12.5px;color:#8a95a5}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.title,main{animation:none}}
 @media (max-width:760px){
@@ -38,10 +36,12 @@ footer{grid-column:1/-1;margin-top:6px;font-size:13px;color:#7a8799}
  .art{display:block;width:100%;aspect-ratio:16/10;background:#0d1a33 url(assets/cover/cover-sm.jpg) 62% center/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent);mask-image:linear-gradient(180deg,#000 78%,transparent)}
  .wrap{padding:0 18px}.title{padding:4px 0 18px;max-width:none}
  .lead{font-size:16px}
- main{margin:0;grid-template-columns:1fr;padding:0 18px 30px}
+ main{margin:0;grid-template-columns:1fr;padding:0 18px 30px;gap:10px}
+ .card{background:rgba(255,255,255,.7);border-color:rgba(20,33,61,.08);box-shadow:none}
+ .topics li{background:rgba(20,33,61,.04);border-color:rgba(20,33,61,.07)}
 }
 @media (min-width:761px){.art{display:none}}
-@media (max-width:420px){.card em{display:none}}
+
 </style>
 </head>
 <body>
@@ -55,8 +55,8 @@ footer{grid-column:1/-1;margin-top:6px;font-size:13px;color:#7a8799}
 </div></div>
 </header>
 <main>
-<a class="card qb" href="question-bank.html"><i>Q</i><span><b>Question Bank</b><small>Past-paper questions 2016 to 2026, Papers 2, 4 and 6</small></span><em>Open ▸</em></a>
-<a class="card" href="lessons.html"><i>1–6</i><span><b>Lessons</b><small>All 6 topics on one page: motion, forces, energy, thermal physics, waves, light, electricity, magnetism, atoms and space</small></span><em>Open ▸</em></a>
+<a class="card qb" href="question-bank.html"><span><b>Question Bank</b><small>Past papers 2016–2026 · Papers 2, 4 and 6</small></span><em aria-hidden="true">→</em></a>
+<a class="card" href="lessons.html"><span><b>Lessons</b><small>Six topics on one page, from motion to space</small></span><em aria-hidden="true">→</em></a>
 <footer>Every lesson and the Question Bank have a Home button that brings you back here.</footer>
 </main>
 </body>
