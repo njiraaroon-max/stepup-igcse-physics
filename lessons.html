@@ -1026,6 +1026,9 @@ body.at-desk .cl-chip:not(.pre){display:none}
 .cl-f input,.cl-new input,.cl-ta{font:inherit;font-size:16px;font-weight:500;color:var(--ink);border:1.5px solid var(--edge);border-radius:12px;padding:10px 12px;background:#fff;width:100%;box-sizing:border-box}
 .cl-f input:focus,.cl-new input:focus,.cl-ta:focus{outline:0;border-color:var(--night);box-shadow:0 0 0 3px rgba(30,35,29,.12)}
 .cl-ta{resize:vertical;min-height:96px;font-size:15px}
+.cl-seg{display:flex;gap:4px;background:#f1f0e7;border-radius:14px;padding:4px;margin:0 0 16px}.cl-seg button{flex:1;font:inherit;font-weight:800;font-size:14.5px;border:0;background:none;border-radius:11px;padding:9px 8px;color:var(--mute)}.cl-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}.cl-seg button:not(.on):hover{color:var(--ink)}
+.cl-pw{position:relative;display:block}.cl-pw input{padding-right:70px}
+.cl-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:inherit;font-size:12.5px;font-weight:750;color:var(--ink);background:#f1f0e7;border:0;border-radius:9px;padding:6px 10px;min-width:52px}.cl-eye:hover,.cl-eye[aria-pressed=true]{background:var(--sun-soft)}
 .cl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .btn.warn{color:var(--bad-deep);border-color:#efc9c0}.btn.warn:hover{background:var(--bad-soft)}
 .btn.cl-wait{opacity:.6;pointer-events:none}
@@ -1151,7 +1154,14 @@ window.CLASSROOM = (function () {
   /* ---------- small page helpers: text only ---------- */
   function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
   function btn(label, cls, parent, fn) { var b = el("button", "btn " + (cls || ""), label, parent); b.type = "button"; b.onclick = fn; return b; }
-  function field(label, parent, attrs) { var w = el("label", "cl-f", null, parent); el("span", null, label, w); var i = el("input", null, null, w); for (var k in attrs || {}) i.setAttribute(k, attrs[k]); return i; }
+  function field(label, parent, attrs) {
+    var w = el("label", "cl-f", null, parent); el("span", null, label, w); var pw = attrs && attrs.type === "password", box = pw ? el("div", "cl-pw", null, w) : w, i = el("input", null, null, box); for (var k in attrs || {}) i.setAttribute(k, attrs[k]);
+    if (pw) {   /* a password can be shown while it is typed (his request 2026-12-14) */
+      var t = el("button", "cl-eye", "Show", box); t.type = "button"; t.setAttribute("aria-label", "Show the password"); t.setAttribute("aria-pressed", "false");
+      t.onclick = function (e) { e.preventDefault(); var show = i.type === "password"; i.type = show ? "text" : "password"; t.textContent = show ? "Hide" : "Show"; t.setAttribute("aria-label", show ? "Hide the password" : "Show the password"); t.setAttribute("aria-pressed", show ? "true" : "false"); i.focus(); };
+    }
+    return i;
+  }
   function when(t) { var d = new Date(t); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); }
   function ago(t) { if (!t) return "not yet"; var m = Math.round((Date.now() - new Date(t)) / 60000); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
   function codeText(c) { return c ? c.slice(0, 3) + "-" + c.slice(3) : ""; }
@@ -1279,20 +1289,27 @@ window.CLASSROOM = (function () {
   function authCard(root) {
     var card = el("div", "cl-card cl-narrow", null, root), mode = "login";
     function draw() {
-      card.textContent = ""; el("h2", null, mode === "login" ? "Teacher log in" : "New teacher account", card);
+      card.textContent = "";
+      /* two clear tabs, Log in and Register (his request 2026-12-14: do not hide Register in a small link) */
+      var seg = el("div", "cl-seg", null, card); seg.setAttribute("role", "tablist");
+      [["login", "Log in"], ["signup", "Register"]].forEach(function (m) { var t = el("button", mode === m[0] ? "on" : "", m[1], seg); t.type = "button"; t.setAttribute("role", "tab"); t.setAttribute("aria-selected", mode === m[0] ? "true" : "false"); t.onclick = function () { if (mode !== m[0]) { mode = m[0]; draw(); } }; });
+      el("h2", null, mode === "login" ? "Teacher log in" : "New teacher account", card);
       el("p", "cl-mute", mode === "login" ? "Design your own course: order the chapters and lessons, switch content on or off for a class or one student, and leave notes on what you want added." : "You need an invite code from STEP UP to make an account.", card);
       var f = el("form", "cl-form", null, card), inv, name;
       if (mode === "signup") { inv = field("Invite code", f, { autocomplete: "off", autocapitalize: "characters", spellcheck: "false" }); name = field("Your name (students see it)", f, { autocomplete: "name", maxlength: "80" }); }
       var em = field("E-mail", f, { type: "email", autocomplete: "username" }), pw = field(mode === "login" ? "Password" : "Password (8 characters or more)", f, { type: "password", autocomplete: mode === "login" ? "current-password" : "new-password" });
+      var pw2 = mode === "signup" ? field("Type the password again", f, { type: "password", autocomplete: "new-password" }) : null;
       var err = el("p", "cl-err", "", f), go = el("button", "btn pri", mode === "login" ? "Log in" : "Create account", f); go.type = "submit";
       f.onsubmit = function (e) {
-        e.preventDefault(); err.textContent = ""; busy(go, true);
+        e.preventDefault(); err.textContent = "";
+        if (pw2 && pw.value !== pw2.value) { err.textContent = "The two passwords are not the same. Type them again."; pw2.focus(); return; }
+        busy(go, true);
         (mode === "login" ? rpc("t_login", { p_email: em.value, p_password: pw.value }) : rpc("t_signup", { p_invite: inv.value, p_email: em.value, p_name: name.value, p_password: pw.value })).then(function (r) {
           busy(go, false); if (r.error) { err.textContent = say(r.error); return; }
           set(K.tea, { token: r.token, teacher: r.teacher }); location.reload();
         });
       };
-      var sw = el("p", "cl-mute cl-sm", mode === "login" ? "Have an invite code? " : "Already have an account? ", card), a = el("a", null, mode === "login" ? "Make an account" : "Log in", sw); a.href = "#teacher";
+      var sw = el("p", "cl-mute cl-sm", mode === "login" ? "New here, with an invite code? " : "Already have an account? ", card), a = el("a", null, mode === "login" ? "Register" : "Log in", sw); a.href = "#teacher";
       a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); mode = mode === "login" ? "signup" : "login"; draw(); };
       if (mode === "login") el("p", "cl-mute cl-sm", "Forgot the password? Ask STEP UP to set a new one.", card);
     }
