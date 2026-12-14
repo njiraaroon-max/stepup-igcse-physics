@@ -306,6 +306,8 @@
           case "root": return rootV(ev(t.s[0], env), ev(t.s[1], env));
           case "logab": return logab(ev(t.s[0], env), ev(t.s[1], env));
           case "abs": return absV(ev(t.s[0], env));
+          case "int": return integrate(t.s[0], ev(t.s[1], env), ev(t.s[2], env), env);
+          case "ddx": return derivative(t.s[0], ev(t.s[1], env), env);
         }
         throw SYN;
       }
@@ -320,6 +322,56 @@
     }
   };
   function ev(row, env) { return new Parser(row, env).all(); }
+
+  /* ---------- the ∫ and d/dx keys: worked out with numbers, the variable is always x ---------- */
+  function fOfX(row, env) {
+    var vs = {}, e2 = { ans: env.ans, vars: vs, ang: env.ang, fmt: env.fmt };
+    VARS.forEach(function (k) { vs[k] = env.vars[k]; });
+    return function (x) { vs.x = FL(x); var y = num(ev(row, e2)); if (!isFinite(y)) throw MATH; return y; };
+  }
+  function tidy(x, tol) {                    /* 0.33333333333 is 1/3: a whole number or simple fraction when the decimal is that close */
+    var c = rationals(x), i;
+    for (i = 0; i < c.length; i++) if (c[i][1] <= 1000 && Math.abs(x - c[i][0] / c[i][1]) <= tol * Math.max(1, Math.abs(x))) return div(int(c[i][0]), int(c[i][1]));
+    return FL(x);
+  }
+  var XGK = [0.991455371120812639, 0.949107912342758525, 0.864864423359769073, 0.741531185599394440, 0.586087235467691130, 0.405845151377397167, 0.207784955007898468],
+    WGK = [0.022935322010529225, 0.063092092629978553, 0.104790010322250184, 0.140653259715525919, 0.169004726639267903, 0.190350578064785410, 0.204432940075298892, 0.209482141084727828],
+    WG = [0.129484966168869693, 0.279705391489276668, 0.381830050505118945, 0.417959183673469388];
+  function integrate(row, av, bv, env) {      /* Gauss-Kronrod 7/15 points, halving each stretch until the two estimates agree */
+    var f = fOfX(row, env), a = num(av), b = num(bv), n = 0, first, tol;
+    if (!isFinite(a) || !isFinite(b)) throw MATH;
+    if (a === b) { f(a); return ZERO; }
+    function gk(a, b) {
+      var c = (a + b) / 2, h = (b - a) / 2, fc = f(c), k = WGK[7] * fc, g = WG[3] * fc, i, s;
+      for (i = 0; i < 7; i++) { s = f(c - h * XGK[i]) + f(c + h * XGK[i]); k += WGK[i] * s; if (i % 2) g += WG[(i - 1) / 2] * s; }
+      n += 15; return [k * h, Math.abs((k - g) * h)];
+    }
+    function part(a, b, r, tol, depth) {
+      if (r[1] <= tol || depth > 40 || n > 30000) return r[0];
+      var m = (a + b) / 2, r1 = gk(a, m), r2 = gk(m, b);
+      return part(a, m, r1, tol / 2, depth + 1) + part(m, b, r2, tol / 2, depth + 1);
+    }
+    first = gk(a, b); tol = 1e-13 * Math.max(Math.abs(first[0]), 1e-6);
+    return tidy(part(a, b, first, tol, 0), 1e-11);
+  }
+  function derivative(row, av, env) {         /* Ridders' method: slopes from closer and closer pairs of points, carried on to a gap of zero */
+    var f = fOfX(row, env), x = num(av), h = Math.max(Math.abs(x), 1) * 0.02, T = [], best = NaN, err = Infinity, i, j, fac, e;
+    if (!isFinite(x)) throw MATH;
+    f(x);
+    for (i = 0; i < 10; i++) {
+      T[i] = [(f(x + h) - f(x - h)) / (2 * h)];
+      for (j = 1, fac = 1.96; j <= i; j++, fac *= 1.96) {
+        T[i][j] = (T[i][j - 1] * fac - T[i - 1][j - 1]) / (fac - 1);
+        e = Math.max(Math.abs(T[i][j] - T[i][j - 1]), Math.abs(T[i][j] - T[i - 1][j - 1]));
+        if (e <= err) { err = e; best = T[i][j]; }
+      }
+      if (i === 0) best = T[0][0];
+      if (i && Math.abs(T[i][i] - T[i - 1][i - 1]) >= 2 * err) break;
+      h /= 1.4;
+    }
+    if (!isFinite(best)) throw MATH;
+    return tidy(best, 1e-9);
+  }
 
   /* ---------- decimal output ---------- */
   function sciDigits(v) {                 /* 15 figures and the power of ten; null for zero */
@@ -544,10 +596,72 @@
     return [];
   }
 
+  /* ---------- SOLVE: a number x near x0 where the left side equals the right side ----------
+     f(x) gives { d: left − right, s: |left| + |right| } or throws a Math error where the equation has no value.
+     Newton's method with a slope measured from two nearby points, each step halved until it gets closer; if the start fails,
+     other starts around it; last, a search outwards for a change of sign and halving the gap. null: no solution found. */
+  function solveNum(f, x0) {
+    var sc = 0;
+    function F(x) {
+      var y; if (!isFinite(x)) return NaN;
+      try { y = f(x); } catch (e) { if (!e || !e.err) throw e; return NaN; }
+      if (!isFinite(y.d)) return NaN; sc = y.s; return y.d;
+    }
+    function good(x, fx, ref) { return fx === 0 || Math.abs(fx) <= 1e-9 * Math.max(sc, ref); }
+    function newton(x) {
+      var fx = F(x), ref = sc, tol0 = 1e-15 * (1 + Math.abs(x)), i, k, h, fa, fb, d, step, nx, fn;
+      if (isNaN(fx)) return null;
+      for (i = 0; i < 120; i++) {
+        if (fx === 0) return x;
+        h = Math.max(Math.abs(x), 1e-3) * 1e-6; fa = F(x + h); fb = F(x - h);
+        d = !isNaN(fa) && !isNaN(fb) ? (fa - fb) / (2 * h) : !isNaN(fa) ? (fa - fx) / h : !isNaN(fb) ? (fx - fb) / h : NaN;
+        if (!d || !isFinite(d)) return null;
+        step = fx / d;
+        for (k = 0; k < 40; k++) { nx = x - step; fn = F(nx); if (!isNaN(fn) && Math.abs(fn) <= Math.abs(fx)) break; step /= 2; }
+        if (k === 40) return null;
+        if (fn === 0 || Math.abs(nx - x) <= 1e-13 * Math.abs(nx) + tol0) {
+          for (k = 0; k < 4 && fn !== 0; k++) {          /* a few more steps while they still get closer */
+            h = Math.max(Math.abs(nx), 1e-3) * 1e-6; fa = F(nx + h); fb = F(nx - h); d = (fa - fb) / (2 * h);
+            if (!d || !isFinite(d)) break; x = nx - fn / d; fx = F(x); if (isNaN(fx) || Math.abs(fx) >= Math.abs(fn)) break; nx = x; fn = fx;
+          }
+          F(nx); return good(nx, fn, ref) ? nx : null;
+        }
+        x = nx; fx = fn;
+      }
+      return null;
+    }
+    var r = newton(x0), i, k;
+    var near = [1, -1, 0.5, -0.5, 3, -3, 10, -10, 0.1, -0.1, 100, -100, 0.01, -0.01, 1e3, -1e3, 1e4, -1e4, 1e6, -1e6];
+    for (i = 0; r === null && i < near.length; i++) r = newton(x0 + near[i]);
+    if (r !== null) return r;
+    var pts = [x0], a, b, fa, fb, m, fm, ref;                /* a change of sign somewhere around the start */
+    for (k = 1; k <= 70; k++) { m = (Math.pow(1.4, k) - 1) * 0.05 * Math.max(1, Math.abs(x0)); pts.push(x0 + m); pts.unshift(x0 - m); }
+    for (i = 0; i + 1 < pts.length; i++) {
+      a = pts[i]; b = pts[i + 1]; fa = F(a); ref = sc; fb = F(b); ref = Math.max(ref, sc);
+      if (isNaN(fa) || isNaN(fb) || (fa > 0) === (fb > 0)) continue;
+      for (k = 0; k < 200 && fa !== 0; k++) { m = (a + b) / 2; if (m === a || m === b) break; fm = F(m); if (isNaN(fm)) break; if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else { b = m; fb = fm; } }
+      m = Math.abs(fa) <= Math.abs(fb) ? a : b; fm = F(m);
+      if (!isNaN(fm) && (fm === 0 || Math.abs(fm) <= 1e-6 * Math.max(sc, ref))) return m;   /* not a jump across a break in the curve */
+    }
+    return null;
+  }
+  /* whole numbers and simple fractions [p, q] that a decimal may stand for, nearest-looking first (SOLVE checks each one exactly) */
+  function rationals(x) {
+    var out = [], tol = 1e-7 * Math.max(1, Math.abs(x)), ax = Math.abs(x), sg = x < 0 ? -1 : 1, h0 = 0, h1 = 1, k0 = 1, k1 = 0, y = ax, a, t, n = 0;
+    if (!isFinite(x) || ax >= 1e15) return out;
+    for (; n < 30; n++) {
+      a = Math.floor(y); t = a * h1 + h0; h0 = h1; h1 = t; t = a * k1 + k0; k0 = k1; k1 = t;
+      if (k1 > 1e6 || h1 > 9e15) break;
+      if (Math.abs(ax - h1 / k1) <= tol) out.push([sg * h1, k1]);
+      if (y - a < 1e-13) break; y = 1 / (y - a);
+    }
+    return out;
+  }
+
   var API = {
     MATH: MATH, SYN: SYN, ZERO: ZERO, VARS: VARS, FUN: FUN,
     ev: ev, num: num, add: add, sub: sub, mul: mul, div: div, neg: neg, isZero: isZero, asRat: asRat, toInt: toInt,
-    solveLinear: solveLinear, polyRoots: polyRoots, polyExtrema: polyExtrema,
+    solveLinear: solveLinear, polyRoots: polyRoots, polyExtrema: polyExtrema, solveNum: solveNum, rationals: rationals,
     fmtDec: fmtDec, fmtEng: fmtEng, exact: exact, sexa: sexa, factors: factors, babs: babs,
     pack: function (v) { return v.t ? { t: v.t.map(function (t) { return [String(t.c.n), String(t.c.d), String(t.r), t.p]; }) } : { f: v.f }; },
     unpack: function (o) { try { return o.t ? EX(o.t.map(function (t) { return { c: Q(B(t[0]), B(t[1])), r: B(t[2]), p: t[3] }; })) : FL(o.f); } catch (e) { return ZERO; } }

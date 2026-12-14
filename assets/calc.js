@@ -20,8 +20,8 @@
     up: { m: "▲", a: "up", n: "Up" }, down: { m: "▼", a: "down", n: "Down" }, left: { m: "◀", a: "left", n: "Left" }, right: { m: "▶", a: "right", n: "Right" },
     menu: { m: "MENU", a: "menu", sh: ["SETUP", "setup"] }, on: { m: "ON", a: "on" },
     optn: { m: "OPTN", a: "optn", sh: ["QR", null] },
-    calc: { m: "CALC", a: null, sh: ["SOLVE", null], al: ["=", null] },
-    int: { m: "∫" + b, a: null, sh: ["d/dx", null], al: [":", null], n: "Integral" },
+    calc: { m: "CALC", a: "calc", sh: ["SOLVE", "solve"], al: ["=", "t:="] },
+    int: { m: "∫" + b, a: "tpl:int", sh: ["d/dx", "tpl:ddx"], al: [":", null], n: "Integral" },
     x: { m: "<i>x</i>", a: "t:x", sh: ["Σ", null], v: "x", n: "x" },
     frac: { m: FRI, a: "tpl:frac", sh: [b + FRI, "tpl:mfrac"], n: "Fraction" },
     sqrt: { m: "√" + b, a: "tpl:sqrt", sh: ["<sup>3</sup>√" + b, "tpl:cbrt"], n: "Square root" },
@@ -69,18 +69,19 @@
   ];
   /* typing one of these straight after an answer carries on from it: Ans + ... */
   var CARRY = { "+": 1, "−": 1, "×": 1, "÷": 1, "²": 1, "³": 1, "⁻¹": 1, "!": 1, "%": 1, "nPr": 1, "nCr": 1, "EXP": 1 };
-  var SLOTS = { frac: 2, mfrac: 3, sqrt: 1, cbrt: 1, root: 2, pow: 1, logab: 2, abs: 1 };
+  var SLOTS = { frac: 2, mfrac: 3, sqrt: 1, cbrt: 1, root: 2, pow: 1, logab: 2, abs: 1, int: 3, ddx: 2 };   /* int: what to integrate, from, to · ddx: the function, the x-value */
   /* Equation/Func mode: the screens a calculation can be left on, the unknowns, and the polynomial written out */
-  var BASE = { calc: 1, eqtype: 1, eqn: 1, eqed: 1, eqsol: 1, eqmsg: 1 };
+  var BASE = { calc: 1, eqtype: 1, eqn: 1, eqed: 1, eqsol: 1, eqmsg: 1, svin: 1, svres: 1, svmsg: 1 };
   var UNK = "xyzt", SUP = ["", "", "²", "³", "⁴"];
   var POLY = { 2: "ax<sup>2</sup>+bx+c", 3: "ax<sup>3</sup>+bx<sup>2</sup>+cx+d", 4: "ax<sup>4</sup>+bx<sup>3</sup>+cx<sup>2</sup>+dx+e" };
 
   /* ---------- drawing a row of tokens ---------- */
   var RAD = '<svg class="kc-rad" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12.5 L2.4 11.4 L5.2 18.6 L9.2 1 L10.4 1"/></svg>';
+  var INTS = '<svg class="kc-ints" viewBox="0 0 10 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M8.8 3.4C8.8 .6 5.9 .2 5.6 4.5L4.4 35.500C4.100 39.800 1.200 39.400 1.200 36.600"/></svg>';
   var TOK = {
     neg: '<span class="kc-ng">−</span>', EXP: '×<span class="kc-e10">10</span>', "²": '<span class="kc-pw">2</span>', "³": '<span class="kc-pw">3</span>',
     "⁻¹": '<span class="kc-pw">−1</span>', nPr: "<b>P</b>", nCr: "<b>C</b>", "π": '<i class="kc-pi">π</i>', e: "<i><b>e</b></i>", x: "<i>x</i>", y: "<i>y</i>",
-    "sin⁻¹(": 'sin<span class="kc-pw">−1</span>(', "cos⁻¹(": 'cos<span class="kc-pw">−1</span>(', "tan⁻¹(": 'tan<span class="kc-pw">−1</span>(', "×": " × ", "÷": " ÷ ", "+": " + ", "−": " − "
+    "sin⁻¹(": 'sin<span class="kc-pw">−1</span>(', "cos⁻¹(": 'cos<span class="kc-pw">−1</span>(', "tan⁻¹(": 'tan<span class="kc-pw">−1</span>(', "×": " × ", "÷": " ÷ ", "+": " + ", "−": " − ", "=": " = "
   };
   /* SETUP > Digit Separator (on unless the teacher turns it off): a comma every three digits of the whole-number part, in what is typed and in the answer */
   var SEPON = true;
@@ -112,6 +113,8 @@
       case "pow": return '<span class="kc-pw">' + s[0] + "</span>";
       case "logab": return 'log<span class="kc-sb">' + s[0] + "</span>(" + s[1] + ")";
       case "abs": return '<span class="kc-ab">' + s[0] + "</span>";
+      case "int": return '<span class="kc-int">' + INTS + '<span class="kc-lim"><span>' + s[2] + "</span><span>" + s[1] + '</span></span><span class="kc-intb">' + s[0] + '</span></span><span class="kc-dx">d<i>x</i></span>';
+      case "ddx": return fr("d", "d<i>x</i>") + "(" + s[0] + ')<span class="kc-at"><i>x</i>=' + s[1] + "</span>";
     }
     return "";
   }
@@ -128,6 +131,8 @@
         case "pow": return "^(" + s[0] + ")";
         case "logab": return "log_(" + s[0] + ")(" + s[1] + ")";
         case "abs": return "|" + s[0] + "|";
+        case "int": return "∫(" + s[0] + "," + s[1] + "," + s[2] + ")";
+        case "ddx": return "d/dx(" + s[0] + ")|x=" + s[1];
       }
       return "";
     }).join("");
@@ -171,7 +176,7 @@
     function fresh() {
       var vars = {}; E.VARS.forEach(function (k) { vars[k] = E.ZERO; });
       return { on: true, row: [], cur: null, done: false, res: null, hist: [], hi: -1, undo: null, shift: false, alpha: false, sto: false, screen: "calc", err: "", page: 0, sub: null, sel: 0, msg: "", todo: 0,
-        mode: "calc", back: "calc", eq: null, pend: "simul",
+        mode: "calc", back: "calc", eq: null, pend: "simul", sv: null, last: null,
         setup: { io: 1, ang: "D", fmt: { k: "norm", n: 1 }, frac: "d/c", cplx: true, sep: true }, ans: E.ZERO, vars: vars };
     }
     st = fresh(); st.cur = { row: st.row, i: 0 };
@@ -229,8 +234,8 @@
     function vert(up) {                    /* between the top and the bottom of a fraction */
       var r = st.cur.row, p, s;
       while ((p = find(st.row, r))) {
-        var top = p.node.t === "frac" ? 0 : p.node.t === "mfrac" ? 1 : -1;
-        if (top >= 0 && p.k === (up ? top + 1 : top)) { s = p.node.s[up ? top : top + 1]; st.cur = { row: s, i: s.length }; return true; }
+        var pr = p.node.t === "frac" ? [0, 1] : p.node.t === "mfrac" ? [1, 2] : p.node.t === "int" ? [2, 1] : null;   /* [slot above, slot below]: an integral's upper limit sits over its lower one */
+        if (pr && p.k === (up ? pr[1] : pr[0])) { s = p.node.s[up ? pr[0] : pr[1]]; st.cur = { row: s, i: s.length }; return true; }
         r = p.row;
       }
       return false;
@@ -253,7 +258,7 @@
       if (!st.row.length) return false;
       try {
         var v = E.ev(st.row, env());
-        st.ans = v; st.res = { v: v, view: view || firstView(), eng: null }; st.done = true;
+        st.ans = v; st.res = { v: v, view: view || firstView(), eng: null }; st.done = true; st.last = clone(st.row);
         st.hist.push({ row: clone(st.row), v: v }); if (st.hist.length > 40) st.hist.shift();
         st.hi = st.hist.length - 1;
         return true;
@@ -386,11 +391,98 @@
       return !(a.slice(0, 2) === "t:" || a.slice(0, 4) === "tpl:" || /^(ten|epow|del|undo|left|right|up|down|recall)$/.test(a));
     }
 
+    /* ---------- CALC and SOLVE (his request 2026-12-14) ----------
+       Type an expression with letters (ALPHA + key, or the x key), or an equation with ALPHA CALC (=).
+       CALC: asks for a value for each letter, then works the expression out. "y = 2x + 1" works out the right side.
+       SHIFT CALC (SOLVE): asks for a value for each letter; the one highlighted when = is pressed with nothing typed is the
+       unknown, and its value is where the search starts. An expression with no = means "= 0". The answer is kept in the letter.
+       st.sv = { kind, row (what was typed), expr (CALC: the part worked out), vars (letters in the order they appear), at, live, res } */
+    function varsIn(row, out, skip) {       /* skip: the x inside ∫ ... dx or d/dx( ... ) is not a letter to ask for */
+      row.forEach(function (t) {
+        if (typeof t === "object") t.s.forEach(function (r, k) { varsIn(r, out, skip || ((t.t === "int" || t.t === "ddx") && k === 0 ? "x" : "")); });
+        else if (E.VARS.indexOf(t) >= 0 && t !== skip && out.indexOf(t) < 0) out.push(t);
+      });
+      return out;
+    }
+    function sides(row) { var k = row.indexOf("="); return k < 0 ? [row, null] : [row.slice(0, k), row.slice(k + 1)]; }
+    function svStart(kind) {
+      if (!st.row.length) return;
+      var row = clone(st.row), sd = sides(row), expr = row, list;
+      if (kind === "calc" && sd[1]) { if (sd[0].length !== 1 || E.VARS.indexOf(sd[0][0]) < 0) throw E.SYN; expr = sd[1]; }
+      (kind === "calc" ? [expr] : sd[1] ? sd : [sd[0]]).forEach(function (r) { try { E.ev(r, env()); } catch (e) { if (!e || e.err !== "Math") throw e; } });   /* a slip in the typing shows now, not after the values */
+      list = varsIn(expr, []);
+      if (!list.length && kind === "solve") throw { err: "Variable" };
+      st.sv = { kind: kind, row: row, expr: expr, vars: list, at: 0, live: true, res: null, view: null };
+      st.done = false; st.res = null;
+      if (!list.length) { svRun(); return; }
+      blank(); st.screen = "svin";
+    }
+    function svExit() { st.last = st.sv.row; st.sv = null; clear(); note = "◀ or ▶ brings the line back, to change it."; }   /* AC clears, as on the real calculator */
+    function svView() { return st.sv.view || firstView(); }
+    function svRun() {
+      var sv = st.sv, v;
+      if (sv.kind === "calc") {
+        sv.live = false; st.screen = "calc"; st.row = clone(sv.row); st.cur = { row: st.row, i: st.row.length };
+        v = E.ev(sv.expr, env());
+        st.ans = v; st.res = { v: v, view: firstView(), eng: null }; st.done = true;
+        st.hist.push({ row: clone(st.row), v: v }); if (st.hist.length > 40) st.hist.shift(); st.hi = st.hist.length - 1;
+        return;
+      }
+      var name = sv.vars[sv.at], sd = sides(sv.row), vs = {}, e2 = env(), x, ex = null, lr;
+      E.VARS.forEach(function (k) { vs[k] = st.vars[k]; }); e2.vars = vs;
+      function LR(val) { vs[name] = val; return [E.ev(sd[0], e2), sd[1] ? E.ev(sd[1], e2) : E.ZERO]; }
+      x = E.solveNum(function (t) { var p = LR(E.unpack({ f: t })), l = E.num(p[0]), r = E.num(p[1]); return { d: l - r, s: Math.abs(l) + Math.abs(r) }; }, E.num(st.vars[name]));
+      if (x === null) { st.screen = "svmsg"; st.msg = "Can't Solve"; return; }
+      E.rationals(x).some(function (pq) {      /* 143.99999999 is 144 when 144 fits the equation exactly */
+        try {
+          var val = E.ev(String(Math.abs(pq[0])).split("").concat(pq[1] === 1 ? [] : ["÷"].concat(String(pq[1]).split(""))), e2), p;
+          if (pq[0] < 0) val = E.neg(val);
+          p = LR(val); if (E.isZero(E.sub(p[0], p[1]))) { ex = val; return true; }
+        } catch (e) { if (!e || !e.err) throw e; }
+        return false;
+      });
+      if (ex) lr = E.ZERO;
+      else {                                 /* the real calculator keeps 15 digits: a difference smaller than that is 0 */
+        ex = E.unpack({ f: x }); v = LR(ex); lr = E.num(v[0]) - E.num(v[1]);
+        var hh = Math.max(Math.abs(x), 1e-3) * 1e-6, df = 0;      /* how much L − R moves when x moves by a millionth of itself */
+        try { var p1 = LR(E.unpack({ f: x + hh })), p0 = LR(E.unpack({ f: x - hh })); df = Math.abs((E.num(p1[0]) - E.num(p1[1])) - (E.num(p0[0]) - E.num(p0[1]))) / 2; } catch (e) { if (!e || !e.err) throw e; }
+        LR(ex);
+        lr = E.unpack({ f: Math.abs(lr) <= 5e-14 * (Math.abs(E.num(v[0])) + Math.abs(E.num(v[1]))) || Math.abs(lr) <= 1e-6 * df ? 0 : lr });
+      }
+      st.vars[name] = ex; sv.res = { v: ex, lr: lr }; sv.view = null; st.screen = "svres";
+    }
+    function svAct(a) {                    /* true: the key was dealt with here; false: it goes on (typing a value, MENU, SETUP) */
+      var sv = st.sv;
+      if (/^(menu|setup|reset|off)$/.test(a || "")) { if (a === "off") st.sv = null; return false; }
+      if (st.screen === "svmsg") { if (a === "ac" || a === "eq") st.screen = "svin"; return true; }
+      if (st.screen === "svres") {
+        if (a === "eq") { sv.res = null; st.screen = "svin"; }
+        else if (a === "ac" || a === "on") svExit();
+        else if (a === "sd") { var x = E.exact(sv.res.v); if (x && x.kind !== "int") sv.view = svView() === "dec" ? (st.setup.frac === "ab/c" ? "mixed" : "std") : "dec"; }
+        return true;
+      }
+      if (st.row.length) {                   /* a value is being typed */
+        if (a === "eq") { st.vars[sv.vars[sv.at]] = E.ev(st.row, env()); blank(); if (sv.at < sv.vars.length - 1) sv.at++; return true; }
+        if (a === "ac" || a === "on") { blank(); return true; }
+      } else {
+        switch (a) {
+          case "eq": svRun(); return true;
+          case "ac": case "on": svExit(); return true;
+          case "down": if (sv.at < sv.vars.length - 1) sv.at++; return true;
+          case "up": if (sv.at > 0) sv.at--; return true;
+          case "left": case "right": case "del": return true;
+        }
+      }
+      if (a === null) return false;
+      return !(a.slice(0, 2) === "t:" || a.slice(0, 4) === "tpl:" || /^(ten|epow|del|undo|left|right|up|down|recall)$/.test(a));
+    }
+
     function act(a, key) {
       var d = digit(a), r = st.res;
       switch (st.screen) {
         case "error":
           if (st.mode === "eqn") { if (a === "ac") blank(); else if (a === "left" || a === "right" || a === "eq") edit(a === "right"); else return; st.screen = st.eq ? "eqed" : "eqtype"; return; }
+          if (st.sv && st.sv.live) { if (a === "ac") blank(); else if (a === "left" || a === "right" || a === "eq") edit(a === "right"); else return; st.screen = "svin"; return; }
           if (a === "ac") clear(); else if (a === "left" || a === "right" || a === "eq") { st.screen = "calc"; edit(a === "right"); }
           return;
         case "menu":
@@ -401,8 +493,8 @@
           else if (a === "up") { if (st.sel >= 4) st.sel -= 4; }
           else if (a === "eq" || d > 0 || L >= 0) {
             if (d > 0) st.sel = d - 1; else if (L >= 0) st.sel = 9 + L;
-            if (st.sel === 0) { st.mode = "calc"; st.eq = null; clear(); }
-            else if (st.sel === 9) eqStart();
+            if (st.sel === 0) { st.mode = "calc"; st.eq = null; st.sv = null; clear(); }
+            else if (st.sel === 9) { st.sv = null; eqStart(); }
             else note = MODES[st.sel] + " mode is not in this practice calculator yet. Use 1: Calculate or A: Equation/Func.";
           }
           return;
@@ -423,28 +515,36 @@
             var f = fresh();
             if (st.todo !== 2) st.setup = f.setup;
             if (st.todo !== 1) { st.vars = f.vars; st.ans = E.ZERO; st.hist = []; st.hi = -1; }
-            if (st.todo === 3) { st.mode = "calc"; st.eq = null; st.back = "calc"; }
+            if (st.todo === 3) { st.mode = "calc"; st.eq = null; st.sv = null; st.back = "calc"; }
             blank(); st.screen = "msg"; st.msg = ["Setup Data", "Memory", "All"][st.todo - 1];
           }
           return;
         case "msg": if (a === "ac") back(); return;
       }
       if (st.mode === "eqn" && eqAct(a, d)) return;
+      if (st.sv && st.sv.live && svAct(a)) return;
+      /* after a CALC answer, = asks for the values again; any key that changes what is typed ends it */
+      if (st.sv && !st.sv.live && !(st.done && /^(eq|sd|mixed|eng|engb|dms|fact|sto|recall|mplus|mminus|setup|menu|reset)$/.test(a || ""))) st.sv = null;
       if (a === null) { note = "That key is for other modes, which this practice calculator does not have yet."; return; }
       if (a.slice(0, 2) === "t:") { type(a.slice(2)); return; }
       if (a.slice(0, 4) === "tpl:") { tpl(a.slice(4)); return; }
       switch (a) {
         case "ten": mark(); if (st.done) begin(false); put("1"); put("0"); var n10 = { t: "pow", s: [[]] }; put(n10); st.cur = { row: n10.s[0], i: 0 }; break;
         case "epow": mark(); if (st.done) begin(false); put("e"); var ne = { t: "pow", s: [[]] }; put(ne); st.cur = { row: ne.s[0], i: 0 }; break;
-        case "eq": run(); break;
+        case "eq": if (st.sv && st.done) { st.sv.live = true; blank(); st.screen = "svin"; } else run(); break;
+        case "calc": svStart("calc"); break;
+        case "solve": svStart("solve"); break;
         case "approx": run("dec"); break;
         case "ac": clear(); break;
         case "on": clear(); break;
-        case "off": clear(); st.on = false; break;
+        case "off": st.sv = null; clear(); st.on = false; break;
         case "del": if (st.done) edit(false); else { mark(); del(); } break;
         case "undo": undo(); break;
-        case "left": if (st.done) edit(false); else left(); break;
-        case "right": if (st.done) edit(true); else right(); break;
+        case "left": case "right":             /* on an empty screen after CALC / SOLVE: the line that was typed comes back */
+          if (st.done) edit(a === "right");
+          else if (!st.row.length && st.last) { st.row = clone(st.last); st.cur = { row: st.row, i: a === "right" ? 0 : st.row.length }; }
+          else if (a === "left") left(); else right();
+          break;
         case "up":
           if (st.done) { if (st.hi > 0) recall(st.hi - 1); }
           else if (!vert(true) && !st.row.length && st.hist.length) recall(st.hist.length - 1);
@@ -478,7 +578,7 @@
     function press(id) {
       var key = KEYS[id]; if (!key) return;
       note = "";
-      if (!st.on) { if (id === "on") { st.on = true; if (st.mode === "eqn") { blank(); st.screen = st.eq ? "eqed" : "eqtype"; } else clear(); } return; }
+      if (!st.on) { if (id === "on") { st.on = true; st.sv = null; if (st.mode === "eqn") { blank(); st.screen = st.eq ? "eqed" : "eqtype"; } else clear(); } return; }
       if (id === "shift") { st.shift = !st.shift; st.alpha = false; return; }
       if (id === "alpha") { st.alpha = !st.alpha; st.shift = false; return; }
       var a = st.shift && key.sh ? key.sh[1] : st.alpha && key.al ? key.al[1] : key.a;
@@ -518,13 +618,23 @@
       }
       return h + "</div>" + (st.row.length ? '<div class="kc-eix">' + hRow(st.row, st.cur) + "</div>" : '<div class="kc-rs">' + show(q.c[q.at], eqView()).h + "</div>");
     }
+    function svDec(v) { return decOut(E.fmtDec(v, st.setup.fmt)); }
+    function svScreen() {
+      var sv = st.sv, n = sv.vars.length, h = '<div class="kc-ex kc-sve">' + hRow(sv.row, null) + '</div><div class="kc-svl">', a, i, k;
+      function nm(k) { return "<span>" + (TOK[k] || k) + " =</span>"; }
+      if (st.screen === "svres") return h + '<div class="kc-svr res">' + nm(sv.vars[sv.at]) + "<b>" + show(sv.res.v, svView()).h + '</b></div><div class="kc-svr"><span>L−R =</span><b>' + svDec(sv.res.lr).h + "</b></div></div>";
+      if (st.row.length) return h + '<div class="kc-svr typ">' + nm(sv.vars[sv.at]) + "<em>" + hRow(st.row, st.cur) + "</em></div></div>";
+      a = Math.max(0, Math.min(sv.at - 1, n - 3));
+      for (i = a; i < Math.min(n, a + 3); i++) { k = sv.vars[i]; h += '<div class="kc-svr' + (i === sv.at ? " on" : "") + '">' + nm(k) + "<b>" + svDec(st.vars[k]).h + "</b></div>"; }
+      return h + "</div>";
+    }
     function lcd() {
       var s = st.setup, h, i, q = st.eq, sol = st.screen === "eqsol" ? q.sols[q.si] : null;
       SEPON = s.sep !== false;
       if (!st.on) return "";
       var top = '<div class="kc-st">' + ind("s", "S", st.shift) + ind("a", "A", st.alpha) + ind("m", "M", !E.isZero(st.vars.M)) + ind("io", "STO", st.sto) + ind("io", "RCL", st.screen === "recall") +
         ind("mt", '√<i class="b"></i>', s.io === 1) + ind("ang", s.ang, true) + ind("fx", s.fmt.k === "fix" ? "FIX" : "SCI", s.fmt.k !== "norm") +
-        ind("hs dn", "▼", sol ? q.si < q.sols.length - 1 : st.screen === "calc" && st.done && st.hi < st.hist.length - 1) + ind("hs", "▲", sol ? q.si > 0 : st.screen === "calc" && (st.done ? st.hi > 0 : !st.row.length && st.hist.length > 0)) +
+        ind("hs dn", "▼", sol ? q.si < q.sols.length - 1 : st.screen === "svin" ? !st.row.length && st.sv.at < st.sv.vars.length - 1 : st.screen === "calc" && st.done && st.hi < st.hist.length - 1) + ind("hs", "▲", sol ? q.si > 0 : st.screen === "svin" ? !st.row.length && st.sv.at > 0 : st.screen === "calc" && (st.done ? st.hi > 0 : !st.row.length && st.hist.length > 0)) +
         ind("cx", "i", !!q && q.kind === "poly" && s.cplx !== false && (st.screen === "eqed" || st.screen === "eqsol")) + "</div>";
       switch (st.screen) {
         case "error": return top + lines([st.err + " ERROR"]) + '<div class="kc-warn">⚠</div><div class="kc-bar">Back</div>';
@@ -545,6 +655,8 @@
         case "eqn": return top + lines(st.pend === "simul" ? ["Simul Equation", "Number of Unknowns?", "Select 2~4"] : ["Polynomial", "Polynomial Degree?", "Select 2~4"]);
         case "eqmsg": return top + lines(["", st.msg]);
         case "eqed": return top + eqGrid();
+        case "svin": case "svres": return top + svScreen();
+        case "svmsg": return top + lines(["", st.msg]);
         case "eqsol": return top + '<div class="kc-mn kc-sl">' + (sol.hd ? "<div>" + sol.hd + "</div>" : "") + "<div>" + sol.h + '</div></div><div class="kc-rs">' + showC(sol.v, eqView()).h + "</div>";
       }
       return top + '<div class="kc-ex">' + hRow(st.row, st.done ? null : st.cur) + '</div><div class="kc-rs">' + (st.done ? answer().h : "") + "</div>";
@@ -557,13 +669,16 @@
       hint: function () {
         var sol = st.screen === "eqsol" ? st.eq.sols[st.eq.si] : null;
         return st.on ? ({ menu: "1 = Calculate · A (the (−) key) = Equation · or ◀ ▶ ▲ ▼ then =", eqtype: "Equation mode: press 1 or 2 · MENU then 1 goes back to Calculate", eqn: "Press 2, 3 or 4",
-          eqed: "Type a number, = stores it · = again solves · AC clears every number", eqsol: (sol && sol.caps ? "This is the " + sol.s.charAt(0) + "-value of the " + (sol.caps === "Minimum" ? "lowest" : "highest") + " point of y = ax² + bx + c · " : "") + "= or ▼ next answer · S⇔D decimal · AC back to the numbers", eqmsg: "AC goes back to the numbers" })[st.screen] || "" : "";
+          eqed: "Type a number, = stores it · = again solves · AC clears every number", eqsol: (sol && sol.caps ? "This is the " + sol.s.charAt(0) + "-value of the " + (sol.caps === "Minimum" ? "lowest" : "highest") + " point of y = ax² + bx + c · " : "") + "= or ▼ next answer · S⇔D decimal · AC back to the numbers", eqmsg: "AC goes back to the numbers",
+          svin: st.sv ? (st.row.length ? "= stores this value for " + st.sv.vars[st.sv.at] + " · AC clears it" : st.sv.kind === "solve" ? "= solves for " + st.sv.vars[st.sv.at] + " (starts from the value shown)" + (st.sv.vars.length > 1 ? " · ▲ ▼ choose the unknown" : "") + " · type a value then = to change it · AC leaves" : "Type a value then = · = with nothing typed works it out · AC leaves") : "",
+          svres: "L−R = 0 means both sides are equal · = goes back to the values · S⇔D fraction or decimal · AC leaves", svmsg: "No solution found from this start · AC goes back: try another starting value" })[st.screen] || "" : "";
       },
       read: function () {
         var q = st.eq, sol = st.screen === "eqsol" ? q.sols[q.si] : null;
-        return { on: st.on, screen: st.screen, err: st.screen === "error" ? st.err : "", expr: tRow(st.row), res: sol ? showC(sol.v, eqView()).s : st.done && st.screen === "calc" ? answer().s : "", done: st.done,
+        return { on: st.on, screen: st.screen, err: st.screen === "error" ? st.err : "", expr: tRow(st.row), res: sol ? showC(sol.v, eqView()).s : st.screen === "svres" ? show(st.sv.res.v, svView()).s : st.done && st.screen === "calc" ? answer().s : "", done: st.done,
           shift: st.shift, alpha: st.alpha, sto: st.sto, ang: st.setup.ang, fmt: st.setup.fmt.k + st.setup.fmt.n, io: st.setup.io, page: st.page, sel: st.sel,
-          mode: st.mode, lab: sol ? (sol.caps ? sol.caps + " " : "") + sol.s : "", msg: st.screen === "eqmsg" ? st.msg : "",
+          sv: st.sv && st.sv.live ? { kind: st.sv.kind, vars: st.sv.vars.join(""), at: st.sv.vars[st.sv.at], lr: st.sv.res ? svDec(st.sv.res.lr).s : "", typing: tRow(st.row) } : null,
+          mode: st.mode, lab: sol ? (sol.caps ? sol.caps + " " : "") + sol.s : "", msg: st.screen === "eqmsg" || st.screen === "svmsg" ? st.msg : "",
           eq: q ? { kind: q.kind, n: q.n, at: q.at, cells: q.c.map(function (v) { return show(v, "std").s; }), sols: q.sols.length, si: q.si } : null };
       },
       save: function () { var v = {}; E.VARS.forEach(function (k) { v[k] = E.pack(st.vars[k]); }); return { setup: st.setup, vars: v, ans: E.pack(st.ans) }; }
@@ -602,6 +717,13 @@
     ".kc-ev{flex:none;min-width:22px;padding-right:1px;text-align:left}.kc-eq.n4{font-size:10.5px}.kc-eq.n4 .kc-ev{min-width:17px}.kc-eq.n4 .kc-ec b{padding:0 1px}",
     ".kc-eix{position:absolute;left:8px;right:8px;bottom:3px;height:40px;display:flex;align-items:flex-end;overflow:hidden;white-space:nowrap;font:700 16px/1.3 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:.01em}.kc-eix>*{flex:none}",
     ".kc-im{font-family:'Times New Roman',Times,serif;margin-left:2px}",
+    ".kc-int{display:inline-flex;align-items:stretch;vertical-align:middle;min-height:2.3em;margin:0 1px}.kc-ints{flex:none;width:.6em;height:auto;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;overflow:visible}" +
+    ".kc-lim{display:flex;flex-direction:column;justify-content:space-between;margin:-1px 3px -1px 1px;font-size:.62em;line-height:1.1}.kc-lim>span{display:block;min-width:.5em;white-space:nowrap}.kc-lim>span:last-child{margin-left:-.42em}" +
+    ".kc-intb{display:block;align-self:center;white-space:nowrap}" +
+    ".kc-dx{margin-left:3px}.kc-at{display:inline-block;border-left:1.5px solid currentColor;margin-left:1px;padding:1.1em 0 0 2px;font-size:.62em;line-height:1.1;vertical-align:-.75em}" +
+    ".kc-sve{height:44px;padding-top:1px;font-size:15px}.kc-svl{position:absolute;left:8px;right:8px;bottom:4px;font:700 14px/16px 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:.01em}" +
+    ".kc-svr{display:flex;align-items:flex-end;justify-content:space-between;min-height:16px;white-space:nowrap}.kc-svr>span{flex:none}.kc-svr>b{padding:0 2px;border-radius:1.5px;font-weight:700}.kc-svr.on>b{background:#10140f;color:#d2decd}" +
+    ".kc-svr>em{flex:1;min-width:0;margin-left:6px;overflow:hidden;font-style:normal;font-size:15px;line-height:1.3}.kc-svr.res>b{font-size:19px;line-height:1.15}" +
     ".kc-vars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px 6px;padding:3px 8px;font:700 11px/1.5 Menlo,Consolas,monospace;white-space:nowrap}.kc-vars div{overflow:hidden}.kc-vars .kc-pw{font-size:.75em}",
     ".kc-ctl{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:auto auto;gap:5px 7px;margin-top:11px;align-items:end}",
     ".kc-k{display:flex;flex-direction:column;align-items:stretch;min-width:0}.kc-l{height:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:2px;padding:0 1px 1.5px;font:700 8px/1 'Helvetica Neue',Arial,sans-serif;white-space:nowrap;pointer-events:none}.kc-l .sh{color:#f1c84c}.kc-l .al{color:#ff8098}.kc-l .xx{color:#79b4ff;font-size:7px}.kc-l sup,.kc-l sub{font-size:.75em;line-height:0}.kc-l i.b,.kc-key i.b{display:inline-block;width:.52em;height:.62em;border:1px solid currentColor;margin:0 1px;vertical-align:-.02em}.kc-l sup i.b,.kc-key sup i.b,.kc-key sub i.b{width:.6em;height:.66em}",
