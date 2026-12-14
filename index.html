@@ -5,29 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>IGCSE Physics 0625 · STEP UP</title>
+<link rel="preload" as="image" href="assets/cover/cover.jpg" media="(min-width:761px)">
 <style>
 *{box-sizing:border-box}html,body{margin:0}
-body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2a26;background:#faf8ef;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 18px}
-main{width:100%;max-width:620px}
-.eye{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#5b6b82}
-h1{font-size:clamp(30px,7vw,44px);line-height:1.08;margin:6px 0 8px;letter-spacing:-.02em}
-p{margin:0 0 22px;color:#4b5a70}
-.card{display:flex;align-items:center;gap:16px;padding:18px 20px;margin:0 0 12px;background:#fff;border:1px solid #e6e1d0;border-radius:16px;color:inherit;text-decoration:none;box-shadow:0 1px 2px rgba(20,35,58,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
-.card:hover,.card:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(20,35,58,.1);border-color:#12958a;outline:0}
-.card i{flex:none;width:46px;height:46px;border-radius:12px;background:#f2d255;color:#1d2a26;font-weight:800;font-size:22px;line-height:46px;font-style:normal;text-align:center;box-shadow:0 3px 0 #d9b535}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2a26;background:#faf8ef;min-height:100vh}
+.hero{position:relative;aspect-ratio:16/9;max-height:96vh;min-height:560px;background:#0d1a33 url(assets/cover/cover.jpg) center bottom/cover no-repeat;display:flex;align-items:flex-start;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 52% 58% at 22% 30%,rgba(250,248,239,.92) 0%,rgba(250,248,239,.7) 45%,rgba(250,248,239,0) 100%),linear-gradient(0deg,rgba(250,248,239,1) 0%,rgba(250,248,239,0) 9%)}
+.wrap{position:relative;width:100%;max-width:1180px;margin:0 auto;padding:0 32px}
+.title{padding:clamp(34px,6vw,80px) 0 40px;max-width:520px;animation:up .9s ease both}
+.eye{font-size:13px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#b8641a}
+h1{font-size:clamp(46px,7.4vw,92px);line-height:.95;margin:10px 0 14px;letter-spacing:-.035em;color:#14213d}
+h1 span{display:block;font-size:.42em;letter-spacing:-.01em;color:#2b3b55;font-weight:700;margin-top:10px}
+.lead{margin:0;font-size:18px;color:#3d4c63;max-width:440px}
+.topics{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;max-width:520px}
+.topics li{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid rgba(20,33,61,.08);font-size:13px;font-weight:600;color:#25324a;box-shadow:0 2px 8px rgba(20,33,61,.06)}
+.topics b{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;display:grid;place-items:center}
+main{position:relative;max-width:1180px;margin:-34px auto 0;padding:0 32px 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px;animation:up .9s .15s ease both}
+.card{display:flex;align-items:center;gap:16px;padding:20px 22px;background:rgba(255,255,255,.96);border:1px solid #e6e1d0;border-radius:18px;color:inherit;text-decoration:none;box-shadow:0 12px 34px rgba(20,35,58,.12);transition:transform .15s,box-shadow .15s,border-color .15s;backdrop-filter:blur(6px)}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 18px 40px rgba(20,35,58,.18);border-color:#12958a;outline:0}
+.card i{flex:none;width:50px;height:50px;border-radius:14px;background:#f2d255;color:#1d2a26;font-weight:800;font-size:22px;line-height:50px;font-style:normal;text-align:center;box-shadow:0 3px 0 #d9b535}
 .card.qb i{background:#12958a;color:#fff;box-shadow:0 3px 0 #0b6f66}
 .card:not(.qb) i{font-size:16px}
-.card span{flex:1;min-width:0}.card b{display:block;font-size:18px}.card small{display:block;color:#5b6b82;font-size:14px}
+.card span{flex:1;min-width:0}.card b{display:block;font-size:19px}.card small{display:block;color:#5b6b82;font-size:14px}
 .card em{flex:none;font-style:normal;font-weight:700;color:#0f8177;font-size:14px}
-footer{margin-top:22px;font-size:13px;color:#7a8799}
+.card:not(.qb){order:-1}
+footer{grid-column:1/-1;margin-top:6px;font-size:13px;color:#7a8799}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.title,main{animation:none}}
+@media (max-width:760px){
+ .hero{min-height:0;aspect-ratio:auto;max-height:none;display:block;background:#faf8ef}
+ .hero:before{display:none}
+ .art{display:block;width:100%;aspect-ratio:16/10;background:#0d1a33 url(assets/cover/cover-sm.jpg) 62% center/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent);mask-image:linear-gradient(180deg,#000 78%,transparent)}
+ .wrap{padding:0 18px}.title{padding:4px 0 18px;max-width:none}
+ .lead{font-size:16px}
+ main{margin:0;grid-template-columns:1fr;padding:0 18px 30px}
+}
+@media (min-width:761px){.art{display:none}}
 @media (max-width:420px){.card em{display:none}}
 </style>
 </head>
 <body>
+<header class="hero">
+<div class="art" role="img" aria-label="Physics topics joined in one picture: measuring, motion, energy, heat, waves, light, electricity, magnetism, atoms and space"></div>
+<div class="wrap"><div class="title">
+<div class="eye">STEP UP · IGCSE</div>
+<h1>Physics<span>0625 interactive lessons</span></h1>
+<p class="lead">Interactive lessons with simulations and real exam questions, the Question Bank, and a scientific calculator. Your progress is saved on this device.</p>
+<ul class="topics"><li style="--c:#d97a1e"><b>1</b>Motion, forces and energy</li><li style="--c:#d4493b"><b>2</b>Thermal physics</li><li style="--c:#2f7fd6"><b>3</b>Waves</li><li style="--c:#7a52c7"><b>4</b>Electricity and magnetism</li><li style="--c:#2b9a6a"><b>5</b>Nuclear physics</li><li style="--c:#24407a"><b>6</b>Space physics</li></ul>
+</div></div>
+</header>
 <main>
-<div class="eye">STEP UP · IGCSE Physics 0625</div>
-<h1>Physics 0625</h1>
-<p>Interactive lessons with simulations and real exam questions, the Question Bank, and a scientific calculator. Your progress is saved on this device.</p>
 <a class="card qb" href="question-bank.html"><i>Q</i><span><b>Question Bank</b><small>Past-paper questions 2016 to 2026, Papers 2, 4 and 6</small></span><em>Open ▸</em></a>
 <a class="card" href="lessons.html"><i>1–6</i><span><b>Lessons</b><small>All 6 topics on one page: motion, forces, energy, thermal physics, waves, light, electricity, magnetism, atoms and space</small></span><em>Open ▸</em></a>
 <footer>Every lesson and the Question Bank have a Home button that brings you back here.</footer>
