@@ -217,6 +217,15 @@
       mark();
       if (st.done) begin(kind === "pow");
       var n = { t: kind, s: [] }; for (var i = 0; i < SLOTS[kind]; i++) n.s.push([]);
+      /* his request 2026-12-14: a number typed just before the fraction key goes on top (3 6 0 then the key gives 360 over a box,
+         the cursor underneath). One letter, π, e or Ans is taken the same way. Anything else: an empty fraction, as before. */
+      var c = st.cur, j = c.i, t;
+      if (kind === "frac" && j > 0) {
+        t = c.row[j - 1];
+        if (typeof t === "string" && (/^[0-9.]$/.test(t))) while (j > 0 && typeof c.row[j - 1] === "string" && /^[0-9.]$/.test(c.row[j - 1])) j--;
+        else if (t === "π" || t === "e" || t === "Ans" || E.VARS.indexOf(t) >= 0) j--;
+        if (j < c.i) { n.s[0] = c.row.splice(j, c.i - j); c.i = j; put(n); st.cur = { row: n.s[1], i: 0 }; return; }
+      }
       put(n); st.cur = { row: n.s[0], i: 0 };
     }
     function right() {
