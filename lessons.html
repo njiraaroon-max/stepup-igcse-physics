@@ -513,7 +513,18 @@ a.stn.seen span,a.stn.done span{color:var(--ink)}
 a.stn em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--mute)}
 a.stn:hover i{transform:translateY(-3px)}
 .wm-foot{font-size:12.5px;margin:6px 0 0}
+/* a place that is not a lesson (map.places): a dark ring with a picture and a dark label, so it stands out from the numbered lessons */
+a.pin.place{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.place .pin-ring{background:var(--night);box-shadow:0 0 0 4px var(--sun),0 9px 18px -4px rgba(0,0,0,.65)}
+.place .pin-ring svg{position:static;inset:auto;transform:none;width:32px;height:32px;fill:none;stroke:var(--sun);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.place .pin-t{background:var(--night);border-bottom-color:var(--sun);margin-top:2px}.place .pin-t small{color:var(--sun)}.place .pin-t strong{color:#fff}.place .pin-t .sh{display:none}
+.wmap.tall{aspect-ratio:1.6;max-height:none}.place-hit{position:absolute;z-index:1;border-radius:50%}.place-hit:hover~.place .pin-ring,.place:hover .pin-ring{transform:scale(1.1)}
+.place:focus-visible{outline:3px solid #fff;outline-offset:5px;border-radius:14px}
+@media (max-width:960px){a.pin.place{gap:2px}.place .pin-ring{width:42px;height:42px}.place .pin-ring svg{width:26px;height:26px}.place .pin-t small{display:none}.place .pin-t strong:has(+ .sh){display:none}.place .pin-t .sh{display:block}}
 @media (max-width:700px){
+  .wmap.tall{aspect-ratio:3/2}
+  a.pin.place{gap:3px}.place .pin-ring{width:34px;height:34px;box-shadow:0 0 0 3px var(--sun),0 6px 12px -4px rgba(0,0,0,.65)}.place .pin-ring svg{width:21px;height:21px}
+  .place .pin-t{display:flex;padding:2px 8px 3px;border-radius:9px;border-bottom-width:2px}.place .pin-t small{display:none}.place .pin-t strong{font-size:10.5px;white-space:nowrap}.place .pin-t strong:has(+ .sh){display:none}.place .pin-t .sh{display:block}
   .wmap{aspect-ratio:3/2;max-height:none;border-radius:16px}
   .pin-t{display:none}.pin-ring{width:46px;height:46px}.pin-ring>b{font-size:12px}button.pin{transform:translate(-50%,-23px)}
   /* phone: the chapter name is already in the bar above the map, so the chip shrinks to its number and leaves the picture to the pins */
@@ -2105,7 +2116,7 @@ function topic(T) {
   }
   function worldMap(leaf, c, subs, nx) {
     var mp = c.map, wrap = H("div", "wmap", null, leaf), inner = H("div", "wmap-in", null, wrap), pins = {}, sel = null, tot = 0, got = 0;
-    wrap.style.setProperty("--oc", c.color); inner.style.backgroundImage = "url(" + IMG[mp.img] + ")";
+    wrap.style.setProperty("--oc", c.color); if (mp.tall) wrap.classList.add("tall");   /* map.tall: show nearly the whole picture (a place near the edge) */ inner.style.backgroundImage = "url(" + IMG[mp.img] + ")";
     H("div", "wmap-t", "<b>" + c.n + "</b><div><small>Chapter " + c.n + "</small><h2>" + c.title + "</h2></div>", wrap);
     var road = S("svg", { viewBox: "0 0 300 200", preserveAspectRatio: "none", class: "wmap-road", "aria-hidden": "true" }, inner);
     /* with traced roads (map.road: one list of [x%, y%] points from each place to the next, map.stops: where the car parks) the route follows the painted roads */
@@ -2133,6 +2144,16 @@ function topic(T) {
       b.type = "button"; b.style.left = xy[0] + "%"; b.style.top = xy[1] + "%"; b.setAttribute("aria-label", m.no + " " + m.title + ", " + p + "% done"); pins[s.id] = b;
       b.addEventListener("click", function () { if (sel === s) travel(s, true, function () { go(resume(s).slice(1)); }); else { pick(s); travel(s, false); } });
     });
+    /* map.places: extra places that are not lessons (a full-screen page of its own). at = the bottom of its label. One tap zooms in and opens it. It belongs to
+       one page of one lesson (of: lesson, page: its name), so a class that switched that page off does not see it. No stars, no progress. */
+    (mp.places || []).forEach(function (o) {
+      var s = o.of && subById(o.of); if (o.of && (!s || subs.indexOf(s) < 0 || pagesOf(s).some(function (q) { return q.name === o.page && q.off; }))) return;
+      var b = H("a", "pin place", '<span class="pin-ring"><svg viewBox="0 0 24 24">' + o.icon + '</svg></span><span class="pin-t"><small>' + o.tag + "</small><strong>" + o.name + "</strong>" + (o.short ? '<strong class="sh">' + o.short + "</strong>" : "") + "</span>", inner);
+      b.href = o.href; b.style.left = o.at[0] + "%"; b.style.top = o.at[1] + "%"; b.setAttribute("aria-label", o.name + ", " + o.tag);
+      var hit = null; if (o.area) { hit = H("a", "place-hit"); inner.insertBefore(hit, b); hit.href = o.href; hit.tabIndex = -1; hit.setAttribute("aria-hidden", "true"); ["left", "top", "width", "height"].forEach(function (k, i) { hit.style[k] = o.area[i] + "%"; }); }   /* the drawing itself can be tapped too */
+      [b, hit].forEach(function (x) { if (x) x.addEventListener("click", function (e) { if (still || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (busy) busy(); zoomTo(o.area ? [o.area[0] + o.area[2] / 2, o.area[1] + o.area[3] / 2] : o.at, function () { location.href = o.href; }); }); });
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) wrap.classList.remove("zoom"); });   /* back from such a page: the map as it was */
     pick(nx);
     /* ----- the car: tap a place and it drives there along the roads; Enter (or a second tap) zooms into the place and opens the lesson.
        Tapping during a drive or a zoom skips to the end. After a lesson is finished, the car drives on to the next place by itself. ----- */
@@ -2179,12 +2200,13 @@ function topic(T) {
       busy = function () { cancelAnimationFrame(raf); path.remove(); arrive(); };
       raf = requestAnimationFrame(step);
     }
-    function zoom(s, then) {
-      var xy = mp.pins[s.id], fin = false; inner.style.transformOrigin = xy[0] + "% " + xy[1] + "%"; wrap.classList.add("zoom");
+    function zoom(s, then) { zoomTo(mp.pins[s.id], then); }
+    function zoomTo(xy, then) {
+      var fin = false; inner.style.transformOrigin = xy[0] + "% " + xy[1] + "%"; wrap.classList.add("zoom");
       function end() { if (fin) return; fin = true; busy = null; if (then) then(); }
       busy = end; setTimeout(end, 820);
     }
-    wrap.addEventListener("pointerdown", function (e) { if (busy && !e.target.closest(".pin")) busy(); });
+    wrap.addEventListener("pointerdown", function (e) { if (busy && !e.target.closest(".pin, .place-hit")) busy(); });
     /* every link on this page into one of these lessons goes by car (or, on a map with no vehicle, zooms in) */
     leaf.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a[href^='#']"); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -32435,8 +32457,10 @@ var H = { ri: ri, rs: rs, pick: pick, f: f, mc: mc, sig: sig, fr: fr, Sb: "<span
 var LS = IGCSE.lessons || {};
 var CH = [
   { n: 10, title: "Atoms and radioactivity", color: "#2f9e8f", img: "ch10", subs: ["10.01", "10.02", "10.03", "10.04", "10.05", "10.06", "10.07"],
-    map: { img: "map10", pins: { "10.01": [15, 38], "10.02": [31, 24], "10.03": [32, 61], "10.04": [56, 18], "10.05": [49, 41], "10.06": [68, 63], "10.07": [84, 33] },
-      names: { "10.01": "Gold Foil Lab", "10.02": "Nucleus Dome", "10.03": "Counter Hut", "10.04": "Shield Wall", "10.05": "Decay Caves", "10.06": "Half-life Harbour", "10.07": "Isotope Hospital" } },
+    map: { img: "map10", tall: true, pins: { "10.01": [15, 38], "10.02": [31, 24], "10.03": [32, 61], "10.04": [56, 18], "10.05": [49, 41], "10.06": [68, 63], "10.07": [84, 33] },
+      names: { "10.01": "Gold Foil Lab", "10.02": "Nucleus Dome", "10.03": "Counter Hut", "10.04": "Shield Wall", "10.05": "Decay Caves", "10.06": "Half-life Harbour", "10.07": "Isotope Hospital" },
+      places: [{ at: [18, 95.5], area: [1, 65, 30, 29], name: "Nuclear Power Plant", short: "Power Plant", tag: "Walk inside · 3D", href: "nuclear-power-plant.html#map", of: "10.02", page: "Inside a nuclear power plant",
+        icon: '<path d="M4.500 21c1.600-4 1.600-8.500.6-12h7c-1 3.500-1 8 .6 12zM5.600 13h6M15 21v-6a3.200 3.200 0 0 1 6.400 0v6zM3 21h19M7 6.200c-.9-1.500 1.100-2.300.5-3.900M10.500 6.200c-.9-1.500 1.100-2.300.5-3.900"/>' }] },
     cap: "The blue glow in a reactor pool comes from particles moving through the water faster than light itself travels in water." }];
 var PLAN = { 10: ["5.1", "5.2"] };
 CH.forEach(function (c) { c.subs = c.subs.filter(function (id) { return LS[id]; }); });
