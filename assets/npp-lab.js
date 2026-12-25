@@ -56,7 +56,7 @@
       G.fuel.forEach(function (f) { var w = G.L.fw / 2, m; q.fillStyle = "#aab6c0"; q.fillRect(f - w - 2, Y0 - 6, 2 * w + 4, Y1 - Y0 + 12);
         for (y = Y0; y < Y1 - 4; y += 15) { m = q.createLinearGradient(f - w, 0, f + w, 0); m.addColorStop(0, "#1d3a22"); m.addColorStop(0.4, "#5f9a58"); m.addColorStop(1, "#16301b"); q.fillStyle = m; q.fillRect(f - w, y + 0.8, 2 * w, 13.4); } }); }
     function split(n) {
-      tot += scale; var a = rnd() * TAU, k = rnd() < 0.57 ? 2 : 3, i; fl.push({ x: n.x, y: n.y, l: 1 });
+      tot += scale; seen++; var a = rnd() * TAU, k = rnd() < 0.57 ? 2 : 3, i; fl.push({ x: n.x, y: n.y, l: 1 });
       frag.push({ x: n.x, y: n.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, r: 5.4, c: "#ffd27a", l: 1 }, { x: n.x, y: n.y, vx: -Math.cos(a) * 74, vy: -Math.sin(a) * 74, r: 4.4, c: "#ff9e6b", l: 1 });
       for (i = 0; i < k; i++) ns.push(born(G, n.x, n.y, rnd)); }
     function shoot() { ns.push(born(G, G.fuel[Math.floor(G.fuel.length / 2)] + G.p / 2, (Y0 + Y1) / 2 + (rnd() - 0.5) * 120, rnd)); }
@@ -81,10 +81,10 @@
       dead.forEach(function (f) { x.globalAlpha = Math.max(0, f.l) * 0.8; x.strokeStyle = f.e === "rod" ? "#ff7d6b" : "#9fb0bd"; x.lineWidth = 1.4; x.beginPath(); x.arc(f.x, f.y, 3 + (1 - f.l) * 6, 0, TAU); x.stroke(); f.l -= dt * 2.6; }); dead = dead.filter(function (f) { return f.l > 0; }); x.globalAlpha = 1; x.restore();
       G.rods.forEach(function (f) { x.fillStyle = "#59626b"; x.fillRect(f - 3, G.L.from === "top" ? Y0 - 34 : Y1 + 4, 6, G.L.from === "top" ? 34 : 14); x.fillStyle = "#8a949d"; x.fillRect(f - 11, G.L.from === "top" ? Y0 - 38 : Y1 + 12, 22, 8); });
       if (opt.tick) opt.tick({ live: Math.round(ns.length * scale), fissions: tot, k: K.k, fate: K.fate, fast: ns.filter(function (q) { return q.fast; }).length, slow: ns.filter(function (q) { return !q.fast; }).length }); }
-    var api = {
+    var seen = 0, api = {
       set: function (o) { var nt = o.type && o.type !== P.type; Object.assign(P, o); if (nt) { G = geom(P.type); bg = null; bub = []; rodNow = P.rods; api.restart(); } K = count(P.type, P, 6000); return K; },
       restart: function () { ns = []; frag = []; fl = []; dead = []; scale = 1; tot = 0; for (var i = 0; i < 26; i++) { var f = G.fuel[Math.floor(rnd() * G.fuel.length)]; ns.push(born(G, f, Y0 + rnd() * (Y1 - Y0), rnd)); } },
-      speed: function (v) { sp = v; }, start: function () { if (on) return; on = true; size(); last = performance.now(); raf = requestAnimationFrame(frame); }, stop: function () { on = false; cancelAnimationFrame(raf); }, resize: size, P: P, defaults: L };
+      speed: function (v) { sp = v; }, start: function () { if (on) return; on = true; size(); last = performance.now(); raf = requestAnimationFrame(frame); }, stop: function () { on = false; cancelAnimationFrame(raf); }, resize: size, fissions: function () { return seen; }, P: P, defaults: L };
     return api; }
 
   var api = { layouts: L, count: count, mount: mount };
